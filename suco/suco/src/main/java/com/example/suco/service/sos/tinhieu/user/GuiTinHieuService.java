@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import com.example.suco.model.TinHieuSOS;
 import com.example.suco.repository.sos.tinhieu.TinHieuSOSRepository;
 import com.example.suco.service.VipService;
+import com.example.suco.service.cloudinary.UploadResult;
 import com.example.suco.service.dieuphoi.DispatchEngineService;
 import com.example.suco.service.file.FileStorageService;
 import com.example.suco.service.location.GeocodingService;
@@ -51,27 +52,28 @@ public Long submitSOS(String uid, TinHieuSOSRequestDTO dto) {
     );
 
     if (dto.getHinhAnhBase64() != null) {
-    sos.setHinhAnh(
-            fileStorageService.saveBase64(
-                    dto.getHinhAnhBase64(),
-                    "sos",
-                    "sos_img",
-                    ".jpg"
-            )
-    );
+    UploadResult imageResult =
+        fileStorageService.saveBase64(
+                dto.getHinhAnhBase64(),
+                "traffic-emergency/sos",
+                "sos_img",
+                ".jpg"
+        );
+
+sos.setHinhAnh(imageResult.getUrl());
+sos.setHinhAnhPublicId(imageResult.getPublicId());
 }
 
-if (dto.getGhiAmBase64() != null) {
-    sos.setGhiAm(
-            fileStorageService.saveBase64(
-                    dto.getGhiAmBase64(),
-                    "sos",
-                    "sos_audio",
-                    ".m4a"
-            )
-    );
-}
+UploadResult audioResult =
+        fileStorageService.saveBase64(
+                dto.getGhiAmBase64(),
+                "traffic-emergency/sos",
+                "sos_audio",
+                ".m4a"
+        );
 
+sos.setGhiAm(audioResult.getUrl());
+sos.setGhiAmPublicId(audioResult.getPublicId());
     sos.setIsVip(vipService.checkVip(uid));
 
     dispatchEngineService.startDispatch(sos);

@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.example.suco.dto.AddressResponseDTO;
-import com.example.suco.mapper.AddressMapper;
+import com.example.suco.mapper.helper.AddressMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
