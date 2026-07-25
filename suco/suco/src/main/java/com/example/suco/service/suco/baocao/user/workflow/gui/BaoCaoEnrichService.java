@@ -3,6 +3,7 @@ package com.example.suco.service.suco.baocao.user.workflow.gui;
 import com.example.suco.model.BaoCaoSuCo;
 import com.example.suco.repository.suco.baocao.SuCoAdminRepository;
 import com.example.suco.mapper.SuCoMapper;
+import com.example.suco.service.cloudinary.UploadResult;
 import com.example.suco.service.file.FileStorageService;
 import com.example.suco.service.location.GeocodingService;
 import com.example.suco.service.suco.baocao.system.notification.BaoCaoRealtimeService;
@@ -44,11 +45,15 @@ public class BaoCaoEnrichService {
         report.setDiaChi(address);
 
         // kiểm tra ảnh có hợp lệ không, nếu có thì lưu và set URL
-        if (base64 != null && !base64.isBlank()) {
-            report.setHinhAnhUrl(
-                    imageStorageService.saveBase64( base64,"reports","report",".jpg")
-            );
-        }
+        UploadResult result = imageStorageService.saveBase64(
+        base64,
+        "traffic-emergency/reports",
+        "report",
+        ".jpg"
+        );
+
+        report.setHinhAnhUrl(result.getUrl());
+        report.setHinhAnhPublicId(result.getPublicId());
 
         report.setDoTinCay(1);
 

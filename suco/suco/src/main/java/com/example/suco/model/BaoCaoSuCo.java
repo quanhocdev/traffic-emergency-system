@@ -48,6 +48,9 @@ public class BaoCaoSuCo {
     @Column(columnDefinition = "LONGTEXT")
     private String hinhAnhUrl;
 
+    @Column(name = "hinh_anh_public_id")
+    private String hinhAnhPublicId;
+
     private String moTa;
 
     // USER / ADMIN
@@ -99,6 +102,9 @@ private String diaChi;
     public String getHinhAnhUrl() { return hinhAnhUrl; }
     public void setHinhAnhUrl(String hinhAnhUrl) { this.hinhAnhUrl = hinhAnhUrl; }
 
+    public String getHinhAnhPublicId() { return hinhAnhPublicId; }
+    public void setHinhAnhPublicId(String hinhAnhPublicId) { this.hinhAnhPublicId = hinhAnhPublicId; }
+    
     public String getMoTa() { return moTa; }
     public void setMoTa(String moTa) { this.moTa = moTa; }
 

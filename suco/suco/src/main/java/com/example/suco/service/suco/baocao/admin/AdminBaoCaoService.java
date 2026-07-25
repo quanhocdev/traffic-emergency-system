@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.example.suco.service.cloudinary.UploadResult;
 import com.example.suco.service.dieuphoi.SelectTruSoService;
 import com.example.suco.service.file.FileStorageService;
 import com.example.suco.service.location.GeocodingService;
@@ -74,9 +75,11 @@ public BaoCaoSuCo submitAdminReport(BaoCaoSuCo report, MultipartFile image) {
         report.setMucDoSuCo(MucDoSuCo.NONE);
     }
 
-    if (image != null && !image.isEmpty()) {
-        report.setHinhAnhUrl(imageStorageService.saveMultipart(image, "reports"));
-    }
+    UploadResult result =
+        imageStorageService.saveMultipart(image, "traffic-emergency/reports");
+
+    report.setHinhAnhUrl(result.getUrl());
+    report.setHinhAnhPublicId(result.getPublicId());
 
     // TRỤ SỞ GẦN NHẤT
     TruSo ganNhat = truSoSelectorService.selectNearest(
