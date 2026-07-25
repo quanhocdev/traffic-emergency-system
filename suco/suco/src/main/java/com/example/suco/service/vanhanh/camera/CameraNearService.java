@@ -1,7 +1,7 @@
 package com.example.suco.service.vanhanh.camera;
 
 import com.example.suco.dto.vanhanh.camera.CameraMapDto;
-import com.example.suco.mapper.info.CameraMapper;
+import com.example.suco.mapper.info.InfoCameraMapper;
 import com.example.suco.model.Camera;
 import com.example.suco.repository.vanhanh.CameraRepository;
 import com.example.suco.service.distance.DistanceService;
@@ -24,7 +24,7 @@ public class CameraNearService {
         private CameraRepository cameraRepository;
 
         @Autowired
-        private CameraMapper cameraMapper;
+        private InfoCameraMapper cameraMapper;
         
         @Autowired
         private DistanceService distanceService;

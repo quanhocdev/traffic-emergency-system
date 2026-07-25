@@ -6,7 +6,7 @@ import com.example.suco.dto.vanhanh.camera.CameraRequestDTO;
 import com.example.suco.dto.vanhanh.camera.CameraResponseDTO;
 
 @Component
-public class CameraMapper {
+public class InfoCameraMapper {
 
     public Camera toEntity(CameraRequestDTO dto) {
 

@@ -3,7 +3,7 @@ package com.example.suco.service.vanhanh.camera;
 import com.example.suco.dto.vanhanh.camera.CameraMapDto;
 import com.example.suco.dto.vanhanh.camera.CameraRequestDTO;
 import com.example.suco.dto.vanhanh.camera.CameraResponseDTO;
-import com.example.suco.mapper.info.CameraMapper;
+import com.example.suco.mapper.info.InfoCameraMapper;
 import com.example.suco.model.Camera;
 import com.example.suco.repository.vanhanh.CameraRepository;
 
@@ -24,7 +24,7 @@ public class CameraService {
     private CameraRepository cameraRepository;
 
     @Autowired
-private CameraMapper cameraMapper;
+private InfoCameraMapper cameraMapper;
 
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
