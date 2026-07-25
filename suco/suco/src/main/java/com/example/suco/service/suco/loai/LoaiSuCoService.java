@@ -2,15 +2,13 @@ package com.example.suco.service.suco.loai;
 
 import com.example.suco.model.LoaiSuCo;
 import com.example.suco.repository.suco.loai.LoaiSuCoRepository;
-
+import com.example.suco.service.cloudinary.UploadResult;
+import com.example.suco.service.file.FileStorageService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import java.io.IOException;
-import java.nio.file.Paths;
 import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
-import java.nio.file.Path;
-import java.nio.file.Files;
 import org.springframework.web.server.ResponseStatusException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,9 +16,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 public class LoaiSuCoService {
+    
     private static final Logger log = LoggerFactory.getLogger(LoaiSuCoService.class);
+    
     @Autowired
     private LoaiSuCoRepository repository;
+
+    @Autowired
+    private FileStorageService fileStorageService;
 
     // Hàm tiện ích để tìm LoaiSuCo theo ID, dùng chung cho update và delete
     public LoaiSuCo findById(Long id) {
@@ -51,19 +54,14 @@ public class LoaiSuCoService {
     l.setTen(ten);
 
     if (file != null && !file.isEmpty()) {
-        String filename = file.getOriginalFilename();
-        String uploadDir = System.getProperty("user.dir") + "/uploads/icons/";
-        Path uploadPath = Paths.get(uploadDir);
+        UploadResult result =
+        fileStorageService.saveMultipart(
+                file,
+                "traffic-emergency/icons"
+        );
 
-        if (!Files.exists(uploadPath)) {
-            Files.createDirectories(uploadPath);
-        }
-
-        Files.copy(file.getInputStream(),
-                uploadPath.resolve(filename),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-
-        l.setIconUrl("/uploads/icons/" + filename);
+        l.setIconUrl(result.getUrl());
+        l.setIconPublicId(result.getPublicId());
     }
     log.info("\nSau xử lý, tạo thành công loại sự cố:\nTen: {}\nIcon URL: {}", l.getTen(), l.getIconUrl());
 
@@ -85,19 +83,14 @@ public class LoaiSuCoService {
             entity.setTen(ten);
         }
         if (file != null && !file.isEmpty()) {
-            String filename = file.getOriginalFilename();
-            String uploadDir = System.getProperty("user.dir") + "/uploads/icons/";
-            Path uploadPath = Paths.get(uploadDir);
+            UploadResult result =
+        fileStorageService.saveMultipart(
+                file,
+                "traffic-emergency/icons"
+        );
 
-        if (!Files.exists(uploadPath)) {
-            Files.createDirectories(uploadPath);
-        }
-
-        Files.copy(file.getInputStream(),
-                uploadPath.resolve(filename),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-
-        entity.setIconUrl("/uploads/icons/" + filename);
+            entity.setIconUrl(result.getUrl());
+            entity.setIconPublicId(result.getPublicId());
         }
         return repository.save(entity);
         }

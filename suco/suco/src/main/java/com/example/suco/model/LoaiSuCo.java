@@ -11,6 +11,9 @@ private Long id;
     private String ten;
     private String iconUrl;   // icon của loại sự cố
 
+    @Column(name = "icon_public_id")
+    private String iconPublicId;
+
     public LoaiSuCo() {}
     // getters và setters
     public Long getId() { return id; }
@@ -21,4 +24,7 @@ private Long id;
 
     public String getIconUrl() { return iconUrl; }
     public void setIconUrl(String iconUrl) { this.iconUrl = iconUrl; }
+
+    public String getIconPublicId() { return iconPublicId; }
+    public void setIconPublicId(String iconPublicId) { this.iconPublicId = iconPublicId; }
 }
