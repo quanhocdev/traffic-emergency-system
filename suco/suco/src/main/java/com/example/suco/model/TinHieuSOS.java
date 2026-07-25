@@ -34,6 +34,12 @@
         @Column(name = "hinh_anh")
         private String hinhAnh;
 
+        @Column(name = "hinh_anh_public_id")
+        private String hinhAnhPublicId;
+
+        @Column(name = "ghi_am_public_id")
+        private String ghiAmPublicId;
+
         @Column(name = "ghi_chu", columnDefinition = "TEXT")
         private String ghiChu;
 
@@ -89,6 +95,10 @@ public void setHoaDon(HoaDon hoaDon) { this.hoaDon = hoaDon; }
         public void setGhiAm(String ghiAm) { this.ghiAm = ghiAm; }
         public String getHinhAnh() { return hinhAnh; }
         public void setHinhAnh(String hinhAnh) { this.hinhAnh = hinhAnh; }
+        public String getHinhAnhPublicId() { return hinhAnhPublicId; }
+        public void setHinhAnhPublicId(String hinhAnhPublicId) { this.hinhAnhPublicId = hinhAnhPublicId; }
+        public String getGhiAmPublicId() { return ghiAmPublicId; }
+        public void setGhiAmPublicId(String ghiAmPublicId) { this.ghiAmPublicId = ghiAmPublicId; }
         public String getGhiChu() { return ghiChu; }
         public void setGhiChu(String ghiChu) { this.ghiChu = ghiChu; }
         public Long getIdTruSoTiepNhan() { return idTruSoTiepNhan; }
