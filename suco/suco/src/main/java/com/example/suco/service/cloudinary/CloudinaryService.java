@@ -73,4 +73,17 @@ public class CloudinaryService {
 
         return new UploadResult(url, publicId);
     }
+    public void deleteFile(String publicId) {
+    if (publicId == null || publicId.trim().isEmpty()) {
+        return;
+    }
+    try {
+        // Gọi API phá hủy (destroy) tài nguyên trên Cloudinary
+        Map<?, ?> result = cloudinary.uploader().destroy(publicId, ObjectUtils.emptyMap());
+        System.out.println("Xóa file trên Cloudinary (" + publicId + "): " + result.get("result"));
+    } catch (Exception e) {
+        // Log lỗi lại nhưng không nên làm dừng chương trình nếu xóa file xịt
+        System.err.println("Lỗi khi xóa file trên Cloudinary: " + e.getMessage());
+    }
+}
 }
