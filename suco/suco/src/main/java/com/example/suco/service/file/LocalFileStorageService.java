@@ -1,73 +1,117 @@
-// package com.example.suco.service.file;
+package com.example.suco.service.file;
 
-// import org.springframework.stereotype.Service;
-// import org.springframework.web.multipart.MultipartFile;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
-// import java.io.IOException;
-// import java.nio.file.*;
-// import java.util.Base64;
+import com.example.suco.service.cloudinary.UploadResult;
 
-// @Service
-// public class LocalFileStorageService implements FileStorageService {
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.Base64;
 
-//     @Override
-//     public String saveBase64(String base64, String folder, String prefix, String extension) {
+@Service
+public class LocalFileStorageService implements FileStorageService {
 
-//         try {
-//             String fileName = System.currentTimeMillis() + "_" + prefix + extension;
+    @Override
+public UploadResult saveBase64(
+        String base64,
+        String folder,
+        String prefix,
+        String extension
+) {
+    try {
 
-//             Path uploadPath = Paths.get(
-//                     System.getProperty("user.dir"),
-//                     "uploads",
-//                     folder
-//             );
+        String fileName =
+                System.currentTimeMillis() + "_" + prefix + extension;
 
-//             if (!Files.exists(uploadPath)) {
-//                 Files.createDirectories(uploadPath);
-//             }
+        Path uploadPath = Paths.get(
+                System.getProperty("user.dir"),
+                "uploads",
+                folder
+        );
 
-//             String cleanBase64 = base64.contains(",")
-//                     ? base64.split(",")[1]
-//                     : base64;
+        if (!Files.exists(uploadPath)) {
+            Files.createDirectories(uploadPath);
+        }
 
-//             byte[] bytes = Base64.getDecoder().decode(cleanBase64);
+        String cleanBase64 = base64.contains(",")
+                ? base64.split(",")[1]
+                : base64;
 
-//             Files.write(uploadPath.resolve(fileName), bytes);
+        byte[] bytes = Base64.getDecoder().decode(cleanBase64);
 
-//             return "/uploads/" + folder + "/" + fileName;
+        Files.write(uploadPath.resolve(fileName), bytes);
 
-//         } catch (IOException e) {
-//             throw new RuntimeException("Lỗi lưu file", e);
-//         }
+        return new UploadResult(
+                "/uploads/" + folder + "/" + fileName,
+                null
+        );
+
+    } catch (IOException e) {
+        throw new RuntimeException("Lỗi lưu file", e);
+    }
+}
+
+    @Override
+public UploadResult saveMultipart(
+        MultipartFile file,
+        String folder
+) {
+    try {
+        String filename =
+                System.currentTimeMillis() + "_" + file.getOriginalFilename();
+
+        Path uploadDir = Paths.get(
+                System.getProperty("user.dir"),
+                "uploads",
+                folder
+        );
+
+        if (!Files.exists(uploadDir)) {
+            Files.createDirectories(uploadDir);
+        }
+
+        Files.copy(
+                file.getInputStream(),
+                uploadDir.resolve(filename),
+                StandardCopyOption.REPLACE_EXISTING
+        );
+
+        return new UploadResult(
+                "/uploads/" + folder + "/" + filename,
+                null
+        );
+
+    } catch (IOException e) {
+        throw new RuntimeException("Lỗi lưu multipart file", e);
+    }
+}
+// @Override
+// public void delete(String publicId) {
+
+//     if (publicId == null || publicId.isBlank()) {
+//         return;
 //     }
 
-//     @Override
-//     public String saveMultipart(MultipartFile file, String folder) {
+//     try {
 
-//         try {
-//             String filename =
-//                     System.currentTimeMillis() + "_" + file.getOriginalFilename();
+//         String relativePath = publicId.startsWith("/")
+//                 ? publicId.substring(1)
+//                 : publicId;
 
-//             Path uploadDir = Paths.get(
-//                     System.getProperty("user.dir"),
-//                     "uploads",
-//                     folder
-//             );
+//         Path file = Paths.get(
+//                 System.getProperty("user.dir"),
+//                 relativePath
+//         );
 
-//             if (!Files.exists(uploadDir)) {
-//                 Files.createDirectories(uploadDir);
-//             }
+//         Files.deleteIfExists(file);
 
-//             Files.copy(
-//                     file.getInputStream(),
-//                     uploadDir.resolve(filename),
-//                     StandardCopyOption.REPLACE_EXISTING
-//             );
-
-//             return "/uploads/" + folder + "/" + filename;
-
-//         } catch (IOException e) {
-//             throw new RuntimeException("Lỗi lưu multipart file", e);
-//         }
+//     } catch (IOException e) {
+//         throw new RuntimeException("Không thể xóa file", e);
 //     }
 // }
+@Override
+public void delete(String publicId) {
+    // không làm gì
+}
+}

@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.example.suco.service.cloudinary.UploadResult;
 import com.example.suco.service.file.FileStorageService;
 import com.example.suco.service.geohash.GeoHashService;
 import com.example.suco.service.location.GeocodingService;
@@ -41,28 +43,47 @@ private GeoHashService geoHashHelperService;
 
     public CameraResponseDTO createCamera(CameraRequestDTO dto){
 
+    System.out.println("===== CREATE CAMERA =====");
+
     Camera camera = cameraMapper.toEntity(dto);
 
     if(dto.getAnhCamera() != null && !dto.getAnhCamera().isEmpty()){
-        camera.setAnhCamera(
+
+        System.out.println("Upload image start");
+
+        UploadResult imageResult =
                 fileStorageService.saveMultipart(
                         dto.getAnhCamera(),
-                        "cameras"
-                )
-        );
-    }
+                        "traffic-emergency/cameras"
+                );
 
+        System.out.println("Upload image success: " + imageResult.getUrl());
+
+        camera.setAnhCamera(imageResult.getUrl());
+        camera.setAnhCameraPublicId(imageResult.getPublicId());
+    }
 
     if(dto.getVideoFile() != null && !dto.getVideoFile().isEmpty()){
-        camera.setVideoUrl(
+
+        System.out.println("Upload video start");
+
+        UploadResult videoResult =
                 fileStorageService.saveMultipart(
                         dto.getVideoFile(),
-                        "cameras/videos"
-                )
-        );
+                        "traffic-emergency/cameras/videos"
+                );
+
+        System.out.println("Upload video success: " + videoResult.getUrl());
+
+        camera.setVideoUrl(videoResult.getUrl());
+        camera.setVideoPublicId(videoResult.getPublicId());
     }
 
+    System.out.println("Before save database");
+
     Camera saved = saveCamera(camera);
+
+    System.out.println("Save database success");
 
     return cameraMapper.toResponseDto(saved);
 }
@@ -81,17 +102,37 @@ public CameraResponseDTO updateCamera(Long id, CameraRequestDTO dto) {
 
     // cập nhật ảnh nếu có
     if (dto.getAnhCamera() != null && !dto.getAnhCamera().isEmpty()) {
-        camera.setAnhCamera(
-                fileStorageService.saveMultipart(dto.getAnhCamera(), "cameras")
-        );
+
+    if (camera.getAnhCameraPublicId() != null) {
+        fileStorageService.delete(camera.getAnhCameraPublicId());
     }
+
+    UploadResult result =
+            fileStorageService.saveMultipart(
+                    dto.getAnhCamera(),
+                    "traffic-emergency/cameras"
+            );
+
+    camera.setAnhCamera(result.getUrl());
+    camera.setAnhCameraPublicId(result.getPublicId());
+}
 
     // cập nhật video nếu có
     if (dto.getVideoFile() != null && !dto.getVideoFile().isEmpty()) {
-        camera.setVideoUrl(
-                fileStorageService.saveMultipart(dto.getVideoFile(), "cameras/videos")
-        );
+
+    if (camera.getVideoPublicId() != null) {
+        fileStorageService.delete(camera.getVideoPublicId());
     }
+
+    UploadResult result =
+            fileStorageService.saveMultipart(
+                    dto.getVideoFile(),
+                    "traffic-emergency/cameras/videos"
+            );
+
+    camera.setVideoUrl(result.getUrl());
+    camera.setVideoPublicId(result.getPublicId());
+}
 
     Camera saved = saveCamera(camera);
 
@@ -184,16 +225,35 @@ private Camera saveCamera(Camera camera) {
 
     return saved;
 }
-    // 5. Xóa Camera
-    @Transactional
+// 5. Xóa Camera
+@Transactional
 public void deleteCamera(Long id) {
 
-    if (!cameraRepository.existsById(id)) {
-        throw new RuntimeException("Camera không tồn tại");
+    Camera camera = cameraRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Camera không tồn tại"));
+
+    // Xóa ảnh trên Cloudinary
+    if (camera.getAnhCameraPublicId() != null
+            && !camera.getAnhCameraPublicId().isBlank()) {
+
+        fileStorageService.delete(
+                camera.getAnhCameraPublicId()
+        );
     }
 
-    cameraRepository.deleteById(id);
+    // Xóa video trên Cloudinary
+    if (camera.getVideoPublicId() != null
+            && !camera.getVideoPublicId().isBlank()) {
 
+        fileStorageService.delete(
+                camera.getVideoPublicId()
+        );
+    }
+
+    // Xóa bản ghi trong Database
+    cameraRepository.delete(camera);
+
+    // Thông báo realtime
     messagingTemplate.convertAndSend(
             "/topic/camera-delete",
             id

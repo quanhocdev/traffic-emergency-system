@@ -20,7 +20,6 @@ import com.example.suco.dto.vanhanh.camera.CameraRequestDTO;
 import com.example.suco.dto.vanhanh.camera.CameraResponseDTO;
 import com.example.suco.model.BaoCaoSuCo;
 import com.example.suco.repository.suco.baocao.SuCoAdminRepository;
-import com.example.suco.repository.vanhanh.CameraRepository;
 import com.example.suco.service.vanhanh.camera.CameraNearService;
 import com.example.suco.service.vanhanh.camera.CameraService;
 
