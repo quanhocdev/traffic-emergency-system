@@ -43,32 +43,47 @@ private GeoHashService geoHashHelperService;
 
     public CameraResponseDTO createCamera(CameraRequestDTO dto){
 
+    System.out.println("===== CREATE CAMERA =====");
+
     Camera camera = cameraMapper.toEntity(dto);
 
     if(dto.getAnhCamera() != null && !dto.getAnhCamera().isEmpty()){
+
+        System.out.println("Upload image start");
+
         UploadResult imageResult =
-        fileStorageService.saveMultipart(
-                dto.getAnhCamera(),
-                "traffic-emergency/cameras"
-        );
+                fileStorageService.saveMultipart(
+                        dto.getAnhCamera(),
+                        "traffic-emergency/cameras"
+                );
 
-camera.setAnhCamera(imageResult.getUrl());
-camera.setAnhCameraPublicId(imageResult.getPublicId());
+        System.out.println("Upload image success: " + imageResult.getUrl());
+
+        camera.setAnhCamera(imageResult.getUrl());
+        camera.setAnhCameraPublicId(imageResult.getPublicId());
     }
-
 
     if(dto.getVideoFile() != null && !dto.getVideoFile().isEmpty()){
-        UploadResult videoResult =
-        fileStorageService.saveMultipart(
-                dto.getVideoFile(),
-                "traffic-emergency/cameras/videos"
-        );
 
-camera.setVideoUrl(videoResult.getUrl());
-camera.setVideoPublicId(videoResult.getPublicId());
+        System.out.println("Upload video start");
+
+        UploadResult videoResult =
+                fileStorageService.saveMultipart(
+                        dto.getVideoFile(),
+                        "traffic-emergency/cameras/videos"
+                );
+
+        System.out.println("Upload video success: " + videoResult.getUrl());
+
+        camera.setVideoUrl(videoResult.getUrl());
+        camera.setVideoPublicId(videoResult.getPublicId());
     }
 
+    System.out.println("Before save database");
+
     Camera saved = saveCamera(camera);
+
+    System.out.println("Save database success");
 
     return cameraMapper.toResponseDto(saved);
 }

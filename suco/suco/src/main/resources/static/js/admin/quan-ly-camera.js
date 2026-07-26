@@ -46,39 +46,44 @@ function filterTable() {
     ============================
 */
 
-function handleFormSubmit(event) {
+async function handleFormSubmit(event) {
   event.preventDefault();
 
   const form = event.target;
+  const formData = new FormData();
 
-  const formData = new FormData(form);
+  // 1. Thêm các input text thông thường
+  formData.append("tenCamera", document.getElementById("tenCamera").value);
 
-  fetch("/admin/quan-ly-camera/them", {
-    method: "POST",
+  // 2. Chỉ append file nếu người dùng thực sự chọn file có dung lượng > 0
+  const anhInput = document.getElementById("anhCamera");
+  if (anhInput.files.length > 0 && anhInput.files[0].size > 0) {
+    formData.append("anhCamera", anhInput.files[0]);
+  }
 
-    body: formData,
-  })
-    .then((response) => {
-      if (response.ok) {
-        alert("Thêm camera thành công!");
+  const videoInput = document.getElementById("videoFile");
+  if (videoInput.files.length > 0 && videoInput.files[0].size > 0) {
+    formData.append("videoFile", videoInput.files[0]);
+  }
 
-        closeModal();
-
-        window.location.reload();
-      } else {
-        return response.text().then((txt) => {
-          throw new Error(txt);
-        });
-      }
-    })
-
-    .catch((error) => {
-      console.error(error);
-
-      alert(error.message);
+  try {
+    const response = await fetch("/admin/quan-ly-camera/them", {
+      method: "POST",
+      body: formData, // Lưu ý: Không set Header 'Content-Type', browser tự xử lý Multipart
     });
-}
 
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(JSON.stringify(errorData));
+    }
+
+    // Thành công: reload hoặc đóng modal
+    location.reload();
+  } catch (err) {
+    console.error(err);
+    alert("Lỗi: " + err.message);
+  }
+}
 /*
     ============================
         EDIT CAMERA
