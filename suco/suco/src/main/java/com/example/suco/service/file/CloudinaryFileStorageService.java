@@ -53,7 +53,10 @@ public class CloudinaryFileStorageService implements FileStorageService {
     }
 
     @Override
-    public void delete(String publicId) {
-        // sẽ làm sau
+public void delete(String publicId) {
+    if (publicId != null && !publicId.trim().isEmpty()) {
+        System.out.println("CloudinaryFileStorageService -> Delete publicId: " + publicId);
+        cloudinaryService.deleteFile(publicId);
     }
+}
 }
