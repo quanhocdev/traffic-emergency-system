@@ -1,21 +1,27 @@
+
 package com.example.suco.config;
 
 import com.example.suco.security.FirebaseFilter;
 import com.example.suco.security.JwtAuthenticationEntryPoint;
+import com.example.suco.security.JwtCookieAuthenticationFilter;
 import com.example.suco.service.xacthuc.LogoutService;
+
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
-import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import com.example.suco.repository.RefreshTokenRepository;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -23,65 +29,104 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 public class SecurityConfig {
 
         private final FirebaseFilter firebaseFilter;
-
-        private final LogoutService logoutService;
-
-        private final RefreshTokenRepository refreshTokenRepository;
-
-        private final JwtDecoder jwtDecoder;
-
+        private final JwtCookieAuthenticationFilter jwtCookieAuthenticationFilter;
         private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
 
         public SecurityConfig(
                         FirebaseFilter firebaseFilter,
-                        RefreshTokenRepository refreshTokenRepository,
-                        JwtDecoder jwtDecoder,
-                        LogoutService logoutService,
+                        JwtCookieAuthenticationFilter jwtCookieAuthenticationFilter,
                         JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint) {
 
                 this.firebaseFilter = firebaseFilter;
-                this.refreshTokenRepository = refreshTokenRepository;
-                this.jwtDecoder = jwtDecoder;
-                this.logoutService = logoutService;
+                this.jwtCookieAuthenticationFilter = jwtCookieAuthenticationFilter;
                 this.jwtAuthenticationEntryPoint = jwtAuthenticationEntryPoint;
+        }
+
+        /**
+         * Tắt đăng ký FirebaseFilter trực tiếp vào Servlet Container.
+         * Filter vẫn được sử dụng trong Spring Security Filter Chain.
+         */
+        @Bean
+        public FilterRegistrationBean<FirebaseFilter> firebaseFilterRegistration() {
+
+                FilterRegistrationBean<FirebaseFilter> registration = new FilterRegistrationBean<>();
+
+                registration.setFilter(firebaseFilter);
+                registration.setEnabled(false);
+
+                return registration;
+        }
+
+        /**
+         * Tắt đăng ký JwtCookieAuthenticationFilter trực tiếp vào Servlet Container.
+         * Filter vẫn được sử dụng trong Spring Security Filter Chain.
+         */
+        @Bean
+        public FilterRegistrationBean<JwtCookieAuthenticationFilter> jwtCookieFilterRegistration() {
+
+                FilterRegistrationBean<JwtCookieAuthenticationFilter> registration = new FilterRegistrationBean<>();
+
+                registration.setFilter(jwtCookieAuthenticationFilter);
+                registration.setEnabled(false);
+
+                return registration;
         }
 
         @Bean
         public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+
                 http
                                 .csrf(csrf -> csrf.disable())
+
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
                                 .authorizeHttpRequests(auth -> auth
-                                                // static
-                                                .requestMatchers("/css/**", "/js/**", "/images/**", "/uploads/**",
+
+                                                // Static resources
+                                                .requestMatchers(
+                                                                "/css/**",
+                                                                "/js/**",
+                                                                "/images/**",
+                                                                "/uploads/**",
                                                                 "/favicon.ico")
                                                 .permitAll()
 
-                                                // websocket
-                                                .requestMatchers("/ws-suco/**", "/ws-suco-web/**").permitAll()
+                                                // WebSocket
+                                                .requestMatchers(
+                                                                "/ws-suco/**",
+                                                                "/ws-suco-web/**")
+                                                .permitAll()
 
-                                                // auth
-                                                .requestMatchers("/admin/login", "/truso/login", "/api/auth/**",
+                                                // Authentication
+                                                .requestMatchers(
+                                                                "/admin/login",
+                                                                "/truso/login",
+                                                                "/api/auth/**",
                                                                 "/logout")
                                                 .permitAll()
 
-                                                // public map
-                                                .requestMatchers("/api/su-co/map", "/api/sos/map").permitAll()
+                                                // Public map
+                                                .requestMatchers(
+                                                                "/api/su-co/map",
+                                                                "/api/sos/map")
+                                                .permitAll()
 
-                                                // admin
+                                                // Admin
                                                 .requestMatchers("/admin/**")
                                                 .hasAnyAuthority("ROLE_ADMIN", "SCOPE_ADMIN")
 
-                                                // api admin
-                                                .requestMatchers("/api/admin/**", "/api/goi/**")
+                                                // Admin APIs
+                                                .requestMatchers(
+                                                                "/api/admin/**",
+                                                                "/api/goi/**")
                                                 .hasAnyAuthority("ROLE_ADMIN", "SCOPE_ADMIN")
 
-                                                // tru so
+                                                // Tru so
                                                 .requestMatchers("/truso/**")
                                                 .hasAnyAuthority("ROLE_TRUSO", "SCOPE_TRUSO")
 
-                                                // user api (Bao gồm cả /api/tru-so/** và /api/camera/**)
+                                                // Authenticated user APIs
                                                 .requestMatchers(
                                                                 "/api/map/**",
                                                                 "/api/qua/**",
@@ -95,14 +140,11 @@ public class SecurityConfig {
 
                                                 .anyRequest().authenticated())
 
-                                // ❌ TẠM THỜI BỎ HOẶC CƠ CẤU LẠI .oauth2ResourceServer NẾU KHÔNG DÙNG JWT NỘI BỘ
-                                // CHO APP
-                                // Thay vào đó, toàn bộ việc xác thực request có gắn Token/Cookie sẽ do
-                                // FirebaseFilter xử lý trọn gói.
-
                                 .exceptionHandling(ex -> ex
                                                 .authenticationEntryPoint(jwtAuthenticationEntryPoint)
-                                                .accessDeniedHandler(new BearerTokenAccessDeniedHandler()))
+                                                .accessDeniedHandler((request, response, exception) -> {
+                                                        response.sendError(403, "Access Denied");
+                                                }))
 
                                 .logout(logout -> logout
                                                 .logoutUrl("/logout")
@@ -110,14 +152,21 @@ public class SecurityConfig {
                                                 .deleteCookies("accessToken", "refreshToken")
                                                 .permitAll()
                                                 .logoutSuccessHandler((request, response, authentication) -> {
-                                                        // Giữ nguyên logic xử lý logout của bạn ở đây...
                                                         response.setStatus(200);
-                                                        response.setContentType("application/json");
-                                                        response.getWriter().write("{\"message\":\"Logout success\"}");
+                                                        response.setContentType("application/json;charset=UTF-8");
+                                                        response.getWriter().write(
+                                                                        "{\"message\":\"Logout success\"}");
                                                 }));
 
-                // Đảm bảo FirebaseFilter đứng trước bộ lọc xác thực mặc định
-                http.addFilterBefore(firebaseFilter, UsernamePasswordAuthenticationFilter.class);
+                // JWT Cookie filter chạy trước Firebase filter.
+                http.addFilterBefore(
+                                jwtCookieAuthenticationFilter,
+                                UsernamePasswordAuthenticationFilter.class);
+
+                // Firebase filter xử lý Bearer token cho Android.
+                http.addFilterAfter(
+                                firebaseFilter,
+                                JwtCookieAuthenticationFilter.class);
 
                 return http.build();
         }
@@ -127,19 +176,13 @@ public class SecurityConfig {
 
                 JwtGrantedAuthoritiesConverter scopeConverter = new JwtGrantedAuthoritiesConverter();
 
-                scopeConverter.setAuthoritiesClaimName(
-                                "scope");
-
-                scopeConverter.setAuthorityPrefix(
-                                "SCOPE_");
+                scopeConverter.setAuthoritiesClaimName("scope");
+                scopeConverter.setAuthorityPrefix("SCOPE_");
 
                 JwtGrantedAuthoritiesConverter roleConverter = new JwtGrantedAuthoritiesConverter();
 
-                roleConverter.setAuthoritiesClaimName(
-                                "scope");
-
-                roleConverter.setAuthorityPrefix(
-                                "ROLE_");
+                roleConverter.setAuthoritiesClaimName("scope");
+                roleConverter.setAuthorityPrefix("ROLE_");
 
                 JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
 
@@ -147,8 +190,7 @@ public class SecurityConfig {
 
                         var authorities = scopeConverter.convert(jwt);
 
-                        authorities.addAll(
-                                        roleConverter.convert(jwt));
+                        authorities.addAll(roleConverter.convert(jwt));
 
                         return authorities;
                 });

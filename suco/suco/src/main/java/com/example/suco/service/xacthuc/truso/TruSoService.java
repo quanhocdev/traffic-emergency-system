@@ -17,7 +17,6 @@ import com.example.suco.mapper.info.InfoTruSoMapper;
 import com.example.suco.model.TruSo;
 import com.example.suco.repository.vanhanh.TruSoRepository;
 
-
 @Service
 public class TruSoService {
 
@@ -40,93 +39,78 @@ public class TruSoService {
     private TruSoRealtimeService truSoRealtimeService;
 
     @Autowired
-private GeoHashService geoHashHelperService;
-
+    private GeoHashService geoHashHelperService;
 
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Transactional
-public TruSoMapDto createTruSo(TruSoCreateRequestDTO dto) {
+    public TruSoMapDto createTruSo(TruSoCreateRequestDTO dto) {
 
-    TruSo truSo = infoTruSoMapper.toEntity(dto);
+        TruSo truSo = infoTruSoMapper.toEntity(dto);
 
-    TruSo saved = saveTruSo(truSo);
+        TruSo saved = saveTruSo(truSo);
 
-    return infoTruSoMapper.toMapDto(saved);
-}
-
-@Transactional
-public TruSo saveTruSo(TruSo truSo) {
-
-    truSo.setGeohash(
-        geoHashHelperService.getGeoHash(
-                truSo.getViDo(),
-                truSo.getKinhDo(),
-                6
-        )
-    );
-
-    truSo.setDiaChi(
-            geocodingService.getAddress(
-                    truSo.getViDo(),
-                    truSo.getKinhDo()
-            )
-    );
-
-    validationInfoTruSoService.validateUsername(truSo);
-
-    TruSo saved;
-
-    if (truSo.getId() != null) {
-
-        saved = truSoRepository.findById(truSo.getId())
-                .map(existing -> {
-
-                    existing.setKinhDo(truSo.getKinhDo());
-                    existing.setViDo(truSo.getViDo());
-                    existing.setGeohash(truSo.getGeohash());
-                    existing.setDiaChi(truSo.getDiaChi());
-
-                    if (truSo.getTenTruSo() != null) {
-                        existing.setTenTruSo(truSo.getTenTruSo());
-                    }
-
-                    if (truSo.getMatKhau() != null
-                            && !truSo.getMatKhau().isBlank()) {
-
-                        existing.setMatKhau(
-                                passwordEncoder.encode(
-                                        truSo.getMatKhau()
-                                )
-                        );
-                    }
-
-                    return truSoRepository.save(existing);
-                })
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Không tìm thấy trụ sở ID: "
-                                        + truSo.getId()));
-
-    } else {
-
-        if (truSo.getMatKhau() != null
-                && !truSo.getMatKhau().isBlank()) {
-
-            truSo.setMatKhau(
-                    passwordEncoder.encode(
-                            truSo.getMatKhau()
-                    )
-            );
-        }
-
-        saved = truSoRepository.save(truSo);
+        return infoTruSoMapper.toMapDto(saved);
     }
 
-    truSoRealtimeService.sendTruSoUpdated(saved);
+    @Transactional
+    public TruSo saveTruSo(TruSo truSo) {
 
-    return saved;
-}
+        truSo.setGeohash(
+                geoHashHelperService.getGeoHash(
+                        truSo.getViDo(),
+                        truSo.getKinhDo(),
+                        6));
+
+        truSo.setDiaChi(
+                geocodingService.getAddress(
+                        truSo.getViDo(),
+                        truSo.getKinhDo()));
+
+        validationInfoTruSoService.validateUsername(truSo);
+
+        TruSo saved;
+
+        if (truSo.getId() != null) {
+
+            saved = truSoRepository.findById(truSo.getId())
+                    .map(existing -> {
+
+                        existing.setKinhDo(truSo.getKinhDo());
+                        existing.setViDo(truSo.getViDo());
+                        existing.setGeohash(truSo.getGeohash());
+                        existing.setDiaChi(truSo.getDiaChi());
+
+                        if (truSo.getTenTruSo() != null) {
+                            existing.setTenTruSo(truSo.getTenTruSo());
+                        }
+
+                        // Không mã hóa lại mật khẩu ở đây.
+                        // Mật khẩu hiện tại trong database đã là BCrypt hash.
+
+                        return truSoRepository.save(existing);
+                    })
+                    .orElseThrow(() -> new RuntimeException(
+                            "Không tìm thấy trụ sở ID: " + truSo.getId()));
+
+        } else {
+
+            // Chỉ mã hóa mật khẩu khi tạo tài khoản mới.
+            if (truSo.getMatKhau() != null
+                    && !truSo.getMatKhau().isBlank()) {
+
+                truSo.setMatKhau(
+                        passwordEncoder.encode(truSo.getMatKhau()));
+            }
+
+            saved = truSoRepository.save(truSo);
+        }
+
+        truSoRealtimeService.sendTruSoUpdated(saved);
+
+        return saved;
+    }
+
     public List<TruSoMapDto> getAllTruSoForMap() {
         return truSoRepository.findAll().stream()
                 .map(infoTruSoMapper::toMapDto)
@@ -134,13 +118,13 @@ public TruSo saveTruSo(TruSo truSo) {
     }
 
     @Transactional
-public void deleteTruSo(Long id) {
-    TruSo ts = truSoRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Trụ sở không tồn tại"));
+    public void deleteTruSo(Long id) {
+        TruSo ts = truSoRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Trụ sở không tồn tại"));
 
-    truSoRepository.delete(ts);
-    messagingTemplate.convertAndSend("/topic/tru-so-delete", id);
-}
+        truSoRepository.delete(ts);
+        messagingTemplate.convertAndSend("/topic/tru-so-delete", id);
+    }
 
     public TruSo timTruSoTheoId(Long idTruSo) {
         return truSoRepository.findById(idTruSo).orElse(null);
