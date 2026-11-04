@@ -108,12 +108,18 @@ class TheoDoiBaoCaoViewModel : ViewModel() {
 
         viewModelScope.launch {
 
-            val activeClient = SocketClientProvider.ensureConnected()
-
             if (
                 publicSocketManager != null &&
                 userSocketManager != null
             ) {
+                return@launch
+            }
+
+            val activeClient = SocketClientProvider.ensureConnected()
+
+            // Kiểm tra null an toàn tuyệt đối trước khi truyền vào các Socket Manager
+            if (activeClient == null) {
+                Log.w("WebSocket_BaoCao", "Không thể kết nối socket (activeClient = null)")
                 return@launch
             }
 

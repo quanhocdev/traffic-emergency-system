@@ -43,6 +43,12 @@ class ChiTietHoaDonViewModel : ViewModel() {
 
             val activeClient = SocketClientProvider.ensureConnected()
 
+            // Kiểm tra null an toàn trước khi truyền vào UserSocketManager
+            if (activeClient == null) {
+                Log.w("HoaDonSocket", "Không thể kết nối socket (activeClient = null)")
+                return@launch
+            }
+
             userSocketManager = UserSocketManager(activeClient).apply {
 
                 subscribe(object : UserSocketManager.Callback {
@@ -69,7 +75,6 @@ class ChiTietHoaDonViewModel : ViewModel() {
             }
         }
     }
-
     fun loadHoaDonDetail(hoaDonId: Long) {
 
         currentHoaDonId = hoaDonId

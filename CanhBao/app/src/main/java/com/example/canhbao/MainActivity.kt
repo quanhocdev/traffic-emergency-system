@@ -49,43 +49,47 @@ class MainActivity : ComponentActivity() {
     private fun dangKyHomThuCuocGoi() {
         lifecycleScope.launch {
 
-            val sharedStompClient =
-                SocketClientProvider.ensureConnected()
+            val sharedStompClient = SocketClientProvider.ensureConnected()
 
-            val disposable =
-                sharedStompClient.lifecycle()
-                    .subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe({ lifecycleEvent ->
+            // Dùng safe call (?.) để kiểm tra null an toàn tuyệt đối
+            sharedStompClient?.let { client ->
+                val disposable =
+                    client.lifecycle()
+                        .subscribeOn(Schedulers.io())
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe({ lifecycleEvent ->
 
-                        when (lifecycleEvent.type) {
+                            when (lifecycleEvent.type) {
 
-                            LifecycleEvent.Type.OPENED -> {
-                                callViewModel.start(
-                                    applicationContext,
-                                    webrtcViewModel
-                                )
+                                LifecycleEvent.Type.OPENED -> {
+                                    callViewModel.start(
+                                        applicationContext,
+                                        webrtcViewModel
+                                    )
+                                }
+
+                                else -> {}
                             }
 
-                            else -> {}
-                        }
+                        }, {
 
-                    }, {
+                            Log.e(
+                                "WebRTC_Debug",
+                                "Lỗi vòng đời Socket",
+                                it
+                            )
+                        })
 
-                        Log.e(
-                            "WebRTC_Debug",
-                            "Lỗi vòng đời Socket",
-                            it
-                        )
-                    })
+                compositeDisposable.add(disposable)
 
-            compositeDisposable.add(disposable)
-
-            if (sharedStompClient.isConnected) {
-                callViewModel.start(
-                    applicationContext,
-                    webrtcViewModel
-                )
+                if (client.isConnected) {
+                    callViewModel.start(
+                        applicationContext,
+                        webrtcViewModel
+                    )
+                }
+            } ?: run {
+                Log.w("WebRTC_Debug", "Không thể kết nối socket lúc này (client = null)")
             }
         }
     }

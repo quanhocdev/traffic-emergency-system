@@ -6,6 +6,7 @@ import android.media.AudioManager
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.canhbao.data.auth.FirebaseTokenProvider
 import com.example.canhbao.data.model.call.CallSignalDto
 import com.example.canhbao.data.network.BaoCaoSuCoRetrofit
 import com.example.canhbao.data.network.SocketClientProvider
@@ -335,7 +336,9 @@ class WebRTCViewModel(application: Application) : AndroidViewModel(application) 
                 viewModelScope.launch {
                     try {
                         val listTruSo = withContext(Dispatchers.IO) {
-                            BaoCaoSuCoRetrofit.api.getAllTruSo()
+                            // ✅ Lấy token và truyền vào đầy đủ
+                            val token = FirebaseTokenProvider.getToken()
+                            BaoCaoSuCoRetrofit.api.getAllTruSo("Bearer $token")
                         }
                         val targetTruSo = listTruSo.find { it.id == truSoId }
 

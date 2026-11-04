@@ -125,11 +125,18 @@ class ThongKeQuyViewModel : ViewModel() {
 
         viewModelScope.launch {
 
+            // Kiểm tra trước để tránh gọi thừa khi đã có manager
+            if (publicSocketManager != null)
+                return@launch
+
             val client =
                 SocketClientProvider.ensureConnected()
 
-            if (publicSocketManager != null)
+            // Kiểm tra null an toàn tuyệt đối trước khi truyền vào PublicSocketManager
+            if (client == null) {
+                Log.w("ThongKeQuyVM", "Không thể kết nối socket (client = null)")
                 return@launch
+            }
 
             publicSocketManager =
                 PublicSocketManager(client).apply {

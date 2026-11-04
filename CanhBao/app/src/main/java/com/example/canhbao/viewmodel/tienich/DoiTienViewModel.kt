@@ -121,11 +121,18 @@ class DoiTienViewModel : ViewModel() {
 
         viewModelScope.launch {
 
+            // Kiểm tra trước để tránh gọi thừa khi đã có manager
+            if (userSocketManager != null)
+                return@launch
+
             val client =
                 SocketClientProvider.ensureConnected()
 
-            if (userSocketManager != null)
+            // Kiểm tra null an toàn tuyệt đối trước khi truyền vào UserSocketManager
+            if (client == null) {
+                Log.w("DoiTienVM", "Không thể kết nối socket (client = null)")
                 return@launch
+            }
 
             userSocketManager =
                 UserSocketManager(client).apply {

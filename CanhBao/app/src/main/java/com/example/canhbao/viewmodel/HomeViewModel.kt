@@ -57,6 +57,12 @@ class HomeViewModel : ViewModel() {
 
                 val activeClient = SocketClientProvider.ensureConnected()
 
+                // Kiểm tra null an toàn trước khi dùng
+                if (activeClient == null) {
+                    Log.w("WebSocket_Home", "Không thể kết nối socket (activeClient = null)")
+                    return@launch
+                }
+
                 if (userSocketManager != null) {
                     return@launch
                 }
