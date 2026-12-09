@@ -1,167 +1,81 @@
-package com.example.canhbao.ui.screens
+package com.example.canhbao.ui.screen
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.CardMembership
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Inventory
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import coil.compose.AsyncImage
-import com.example.canhbao.data.model.suco.baocao.SuCoUserDto
-import com.example.canhbao.data.network.BaoCaoSuCoRetrofit
+import com.example.canhbao.ui.components.home.CharityFinanceRow
+import com.example.canhbao.ui.components.home.HistoryCategoryItem
+import com.example.canhbao.ui.components.home.HomeProfileHeader
+import com.example.canhbao.ui.components.home.LogoutBottomButton
+import com.example.canhbao.ui.components.home.UnauthenticatedHomeView
+import com.example.canhbao.ui.components.home.UserStatsCard
 import com.example.canhbao.viewmodel.HomeViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     userEmail: String?,
     userPhotoUrl: String?,
     uid: String?,
     navController: NavController,
-    viewModel: HomeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
+    viewModel: HomeViewModel = viewModel(),
     onLogout: () -> Unit
 ) {
-
     LaunchedEffect(Unit) {
         viewModel.initUserData()
     }
-    // State lưu dữ liệu người dùng từ Backend
+
     val userDetail = viewModel.userDetail
     val isLoading = viewModel.isLoading
 
-
-
     if (userEmail.isNullOrEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Default.AccountCircle, null, modifier = Modifier.size(80.dp), tint = Color.Gray)
-                Spacer(Modifier.height(16.dp))
-                Text("Bạn chưa đăng nhập", style = MaterialTheme.typography.titleMedium)
-                Button(onClick = { navController.navigate("login") }) { Text("Đăng nhập ngay") }
-            }
-        }
+        UnauthenticatedHomeView(
+            onLoginClick = { navController.navigate("login") }
+        )
     } else {
         Scaffold(
             bottomBar = {
-                Button(
-                    onClick = onLogout,
-                    modifier = Modifier.fillMaxWidth().padding(16.dp).height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(Icons.Default.ExitToApp, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("ĐĂNG XUẤT", fontWeight = FontWeight.Bold)
-                }
+                LogoutBottomButton(onLogout = onLogout)
             }
         ) { padding ->
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(16.dp)
             ) {
-                // --- PHẦN HEADER MỚI: ĐẸP HƠN, ĐẦY ĐỦ EMAIL ---
                 item {
-                    val hasPackage = userDetail?.tenGoi != null
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 20.dp)
-                            .background(
-                                if (hasPackage) Color(0xFFFFFDE7) else Color.Transparent, // Nền vàng nhạt nếu là VIP
-                                shape = RoundedCornerShape(16.dp)
-                            )
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // --- AVATAR VỚI VƯƠNG MIỆN XỊN ---
-                        Box(contentAlignment = Alignment.TopCenter) {
-                            AsyncImage(
-                                model = userPhotoUrl ?: "https://via.placeholder.com/150",
-                                contentDescription = "Avatar",
-                                modifier = Modifier
-                                    .padding(top = 10.dp)
-                                    .size(70.dp)
-                                    .clip(CircleShape)
-                                    .border(
-                                        width = if (hasPackage) 3.dp else 1.dp,
-                                        color = if (hasPackage) Color(0xFFFFD700) else Color.LightGray,
-                                        shape = CircleShape
-                                    ),
-                                contentScale = ContentScale.Crop
-                            )
-
-                            if (hasPackage) {
-                                // Icon Vương miện nổi bật hơn
-                                Icon(
-                                    imageVector = Icons.Default.WorkspacePremium,
-                                    contentDescription = "Premium",
-                                    tint = Color(0xFFFFD700),
-                                    modifier = Modifier
-                                        .size(30.dp)
-                                        .offset(y = (-8).dp)
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.width(16.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            // Tên người dùng
-                            Text(
-                                text = userDetail?.name ?: "Người dùng",
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 20.sp,
-                                color = Color(0xFF212121)
-                            )
-
-                            // EMAIL ĐÃ QUAY TRỞ LẠI Ở ĐÂY
-                            Text(
-                                text = userDetail?.email ?: userEmail ?: "",
-                                fontSize = 13.sp,
-                                color = Color.Gray
-                            )
-
-                            if (hasPackage) {
-                                // Nhãn gói thiết kế lại kiểu Gradient hoặc Badge
-                                Surface(
-                                    color = Color(0xFFFFD700),
-                                    shape = RoundedCornerShape(50),
-                                    modifier = Modifier.padding(top = 6.dp)
-                                ) {
-                                    Text(
-                                        text = userDetail?.tenGoi?.uppercase() ?: "VIP",
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = Color.White
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    HomeProfileHeader(
+                        name = userDetail?.name,
+                        email = userDetail?.email ?: userEmail,
+                        photoUrl = userPhotoUrl,
+                        tenGoi = userDetail?.tenGoi
+                    )
                 }
-                // 2. Thẻ hiển thị ĐIỂM và SPAM
+
                 item {
                     Spacer(Modifier.height(8.dp))
                     if (isLoading && userDetail == null) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     } else {
-                        // Card này sẽ tự cập nhật khi Socket đổ dữ liệu vào ViewModel
                         UserStatsCard(
                             points = userDetail?.totalPoints ?: 0,
                             spam = userDetail?.spamCount ?: 0
@@ -170,34 +84,39 @@ fun HomeScreen(
                     Spacer(Modifier.height(24.dp))
                 }
 
-                // 3. Quản lý hoạt động
                 item {
-                    Text("Quản lý hoạt động", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Quản lý hoạt động",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium
+                    )
                     Spacer(Modifier.height(16.dp))
-                    HistoryCategoryCard(
+
+                    HistoryCategoryItem(
                         title = "Túi đồ",
                         description = "Vật phẩm đã đổi",
-                        icon = Icons.Default.Inventory, // Sử dụng icon hộp đồ hoặc kho hàng
+                        icon = Icons.Default.Inventory,
                         onClick = { navController.navigate("tui_screen") }
                     )
-
                     Spacer(Modifier.height(12.dp))
-                    HistoryCategoryCard(
+
+                    HistoryCategoryItem(
                         title = "Lịch sử báo cáo",
                         description = "Sự cố và cứu trợ",
                         icon = Icons.Default.History,
                         onClick = { navController.navigate("lich_su") }
                     )
                     Spacer(Modifier.height(12.dp))
-                    HistoryCategoryCard(
+
+                    HistoryCategoryItem(
                         title = "Gói đặc quyền ",
                         description = "Trải nghiệm cứu trợ tốt nhất",
                         icon = Icons.Default.CardMembership,
                         onClick = { navController.navigate("goi_screen") }
                     )
-
                     Spacer(Modifier.height(12.dp))
-                    HistoryCategoryCard(
+
+                    HistoryCategoryItem(
                         title = "Cửa hàng đổi quà",
                         description = "Dùng điểm đổi quà và voucher",
                         icon = Icons.Default.CardGiftcard,
@@ -205,164 +124,13 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(12.dp))
 
-                    Text(
-                        text = "Tài chính & Thiện nguyện",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = Color.Gray,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Nút 1: Bảng Vinh Danh (Thống kê quỹ)
-                        Button(
-                            onClick = { navController.navigate("thong_ke_quy_screen") },
-                            modifier = Modifier.weight(1f).height(60.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
-                            contentPadding = PaddingValues(4.dp)
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.EmojiEvents, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text("Vinh Danh", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-
-                        // Nút 2: Rút/Đổi Tiền cá nhân
-                        Button(
-                            onClick = { navController.navigate("doitien_screen") },
-                            modifier = Modifier.weight(1f).height(60.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1976D2)),
-                            contentPadding = PaddingValues(4.dp)
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.MonetizationOn, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text("Đổi Tiền", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-
-                        // Nút 3: Quyên Góp tích lũy
-                        Button(
-                            onClick = { navController.navigate("quyen_gop_screen") },
-                            modifier = Modifier.weight(1f).height(60.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
-                            contentPadding = PaddingValues(4.dp)
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text("Quyên Góp", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun UserStatsCard(points: Int, spam: Int) {
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
-        Row(
-            modifier = Modifier.padding(20.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = "Điểm tích lũy", fontSize = 12.sp, color = Color.Gray)
-                Text(
-                    text = points.toString(),
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF2E7D32)
-                )
-            }
-
-            Box(modifier = Modifier.width(1.dp).height(40.dp).background(Color(0xFFEEEEEE)))
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = "Báo cáo sai", fontSize = 12.sp, color = Color.Gray)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Warning, null, tint = Color(0xFFD32F2F), modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = spam.toString(),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFD32F2F)
+                    CharityFinanceRow(
+                        onVinhDanhClick = { navController.navigate("thong_ke_quy_screen") },
+                        onDoiTienClick = { navController.navigate("doitien_screen") },
+                        onQuyenGopClick = { navController.navigate("quyen_gop_screen") }
                     )
                 }
             }
         }
-    }
-}
-
-@Composable
-fun HistoryCategoryCard(
-    title: String,
-    description: String,
-    icon: ImageVector,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick) // Cho phép nhấn vào toàn bộ vùng
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(vertical = 16.dp, horizontal = 4.dp), // Tăng khoảng cách trên dưới cho thoáng
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Icon với màu sắc nhẹ nhàng hơn
-            Icon(
-                icon,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = Color(0xFF424242)
-            )
-
-            Spacer(Modifier.width(16.dp))
-
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontWeight = FontWeight.SemiBold, // Giảm độ đậm một chút cho tinh tế
-                    fontSize = 16.sp
-                )
-                if (description.isNotEmpty()) {
-                    Text(
-                        text = description,
-                        fontSize = 13.sp,
-                        color = Color.Gray
-                    )
-                }
-            }
-
-            Icon(
-                Icons.Default.KeyboardArrowRight,
-                contentDescription = null,
-                tint = Color.LightGray
-            )
-        }
-
-        // Đường kẻ mỏng ở dưới mỗi mục
-        HorizontalDivider(
-            modifier = Modifier.padding(start = 40.dp), // Thụt đầu dòng để thẳng hàng với Text
-            thickness = 0.5.dp,
-            color = Color(0xFFEEEEEE)
-        )
     }
 }
