@@ -23,19 +23,19 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.canhbao.data.network.SocketClientProvider
 import com.example.canhbao.ui.screens.*
-import com.example.canhbao.ui.screens.call.CallScreen
-import com.example.canhbao.ui.screens.theodoi.suco.ChiTietBaoCaoScreen
-import com.example.canhbao.ui.screens.theodoi.tinhieu.ChiTietSosScreen
-import com.example.canhbao.ui.screens.theodoi.LichSuScreen
-import com.example.canhbao.ui.screens.theodoi.hoadon.ChiTietHoaDonScreen
-import com.example.canhbao.ui.screens.theodoi.hoadon.ThanhToanScreen
+import com.example.canhbao.ui.screens.CallScreen
+import com.example.canhbao.ui.screens.ChiTietBaoCaoScreen
+import com.example.canhbao.ui.screens.ChiTietSosScreen
+import com.example.canhbao.ui.screens.LichSuScreen
+import com.example.canhbao.ui.screens.ChiTietHoaDonScreen
+import com.example.canhbao.ui.screens.ThanhToanScreen
 // --- IMPORT CÁC MÀN HÌNH TÀI CHÍNH ĐÃ TÁCH ---
-import com.example.canhbao.ui.screens.theodoi.tien.thongke.ThongKeQuyScreen
-import com.example.canhbao.ui.screens.theodoi.tien.thongke.QuyenGopCongDongScreen
-import com.example.canhbao.ui.screens.theodoi.tien.doitien.DoiTienScreen
-import com.example.canhbao.ui.screens.theodoi.tien.doitien.LichSuDoiTienScreen
-import com.example.canhbao.ui.screens.theodoi.tien.quyengop.QuyenGopScreen
-import com.example.canhbao.ui.screens.theodoi.tien.quyengop.QuyenGopCaNhanScreen
+import com.example.canhbao.ui.screens.ThongKeQuyScreen
+import com.example.canhbao.ui.screens.QuyenGopCongDongScreen
+import com.example.canhbao.ui.screens.DoiTienScreen
+import com.example.canhbao.ui.screens.LichSuDoiTienScreen
+import com.example.canhbao.ui.screens.QuyenGopScreen
+import com.example.canhbao.ui.screens.QuyenGopCaNhanScreen
 
 import com.example.canhbao.viewmodel.*
 import com.example.canhbao.viewmodel.call.CallViewModel
