@@ -1,69 +1,87 @@
-package com.example.canhbao.ui.screens
+package com.example.canhbao.ui.screen
 
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
+import android.os.Build
+import android.provider.Settings
+import android.speech.tts.TextToSpeech
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.DirectionsBike
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.DirectionsWalk
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import android.graphics.BitmapFactory
-import com.example.canhbao.R
 import com.example.canhbao.data.model.info.camera.CameraMapDto
+import com.example.canhbao.data.model.info.truso.TruSoMapDto
 import com.example.canhbao.data.model.suco.baocao.UserSuCoDetailResponseDTO
-import com.example.canhbao.viewmodel.helper.AlertViewModel
+import com.example.canhbao.data.network.SocketClientProvider
+import com.example.canhbao.ui.components.map.MapBottomBar
+import com.example.canhbao.ui.components.map.MapFloatingControls
+import com.example.canhbao.ui.components.map.MapSearchHeader
+import com.example.canhbao.ui.components.map.MarkerDetailBottomSheet
+import com.example.canhbao.ui.components.map.RouteInfoUI
+import com.example.canhbao.ui.components.map.SosHoldButton
+import com.example.canhbao.ui.components.map.SosResponseBanner
+import com.example.canhbao.ui.components.map.createCirclePoints
 import com.example.canhbao.viewmodel.MapViewModel
-import com.example.canhbao.viewmodel.tinhieu.SOSViewModel
-import com.example.canhbao.viewmodel.helper.SearchViewModel
 import com.example.canhbao.viewmodel.call.WebRTCViewModel
+import com.example.canhbao.viewmodel.camera.CameraViewModel
+import com.example.canhbao.viewmodel.helper.AlertViewModel
+import com.example.canhbao.viewmodel.helper.SearchViewModel
+import com.example.canhbao.viewmodel.tinhieu.SOSViewModel
+import com.example.canhbao.viewmodel.truso.TruSoViewModel
 import com.mapbox.geojson.Point
-import com.mapbox.maps.*
+import com.mapbox.maps.CameraOptions
+import com.mapbox.maps.MapView
+import com.mapbox.maps.Style
 import com.mapbox.maps.plugin.animation.MapAnimationOptions
 import com.mapbox.maps.plugin.animation.camera
 import com.mapbox.maps.plugin.annotation.annotations
-import com.mapbox.maps.plugin.annotation.generated.*
+import com.mapbox.maps.plugin.annotation.generated.OnPointAnnotationClickListener
+import com.mapbox.maps.plugin.annotation.generated.PointAnnotationManager
+import com.mapbox.maps.plugin.annotation.generated.PointAnnotationOptions
+import com.mapbox.maps.plugin.annotation.generated.PolygonAnnotationManager
+import com.mapbox.maps.plugin.annotation.generated.PolygonAnnotationOptions
+import com.mapbox.maps.plugin.annotation.generated.PolylineAnnotationManager
+import com.mapbox.maps.plugin.annotation.generated.PolylineAnnotationOptions
+import com.mapbox.maps.plugin.annotation.generated.createPointAnnotationManager
+import com.mapbox.maps.plugin.annotation.generated.createPolygonAnnotationManager
+import com.mapbox.maps.plugin.annotation.generated.createPolylineAnnotationManager
 import com.mapbox.maps.plugin.gestures.addOnMapClickListener
+import com.mapbox.maps.plugin.locationcomponent.OnIndicatorBearingChangedListener
 import com.mapbox.maps.plugin.locationcomponent.OnIndicatorPositionChangedListener
 import com.mapbox.maps.plugin.locationcomponent.location
-import androidx.compose.ui.zIndex
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.example.canhbao.data.model.info.truso.TruSoMapDto
-import com.example.canhbao.data.network.SocketClientProvider
-import com.example.canhbao.viewmodel.camera.CameraViewModel
-import com.example.canhbao.viewmodel.truso.TruSoViewModel
-import com.mapbox.maps.plugin.locationcomponent.OnIndicatorBearingChangedListener
+import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapScreen(
     navController: NavController,
@@ -83,21 +101,17 @@ fun MapScreen(
 
     val callState by webrtcViewModel.callState.collectAsState()
     val maThietBi = remember {
-        android.provider.Settings.Secure.getString(context.contentResolver, android.provider.Settings.Secure.ANDROID_ID)
+        Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
     }
-    val mapView = remember {
-        MapView(context)
-    }
+    val mapView = remember { MapView(context) }
     var lastUserLocation by remember { mutableStateOf<Point?>(null) }
 
-    // --- STATE QUẢN LÝ DETAIL BOTTOM SHEET ---
     var showBottomSheet by remember { mutableStateOf(false) }
-    var selectedMarkerType by remember { mutableStateOf("") } // "SU_CO", "TRU_SO", "CAMERA"
+    var selectedMarkerType by remember { mutableStateOf("") }
     var selectedSuCoDetail by remember { mutableStateOf<UserSuCoDetailResponseDTO?>(null) }
     var selectedTruSo by remember { mutableStateOf<TruSoMapDto?>(null) }
     var selectedCamera by remember { mutableStateOf<CameraMapDto?>(null) }
 
-    // Thu thập State từ MapViewModel
     val routePoints by mapViewModel.routePoints.collectAsState()
     val distance by mapViewModel.routeDistance.collectAsState()
     val duration by mapViewModel.routeDuration.collectAsState()
@@ -105,9 +119,7 @@ fun MapScreen(
     val allRoutes by mapViewModel.allRoutes.collectAsState()
     val selectedIndex by mapViewModel.selectedRouteIndex.collectAsState()
     val suCoWithIcons by mapViewModel.suCoWithIcons.collectAsState()
-
     val suCoList by mapViewModel.suCoList.collectAsState()
-
     val showSuCo by mapViewModel.showSuCo.collectAsState()
 
     val truSoWithIcons by truSoViewModel.truSoWithIcons.collectAsState()
@@ -124,53 +136,46 @@ fun MapScreen(
     val isSoundOn by alertViewModel.isSoundEnabled.collectAsState()
 
     var showRangeCircle by remember { mutableStateOf(true) }
+    var userHeading by remember { mutableFloatStateOf(0f) }
 
     val modeIcon = when (mode) {
         "Xe máy" -> Icons.Default.DirectionsBike
         "Ô tô" -> Icons.Default.DirectionsCar
         else -> Icons.Default.DirectionsWalk
     }
-    var bearingListener by remember {
-        mutableStateOf<OnIndicatorBearingChangedListener?>(null)
-    }
 
+    var bearingListener by remember { mutableStateOf<OnIndicatorBearingChangedListener?>(null) }
     var polygonManager: PolygonAnnotationManager? by remember { mutableStateOf(null) }
     var pointManager: PointAnnotationManager? by remember { mutableStateOf(null) }
     var polylineManager: PolylineAnnotationManager? by remember { mutableStateOf(null) }
     var truSoManager: PointAnnotationManager? by remember { mutableStateOf(null) }
     var cameraManager: PointAnnotationManager? by remember { mutableStateOf(null) }
 
-    var userHeading by remember { mutableStateOf(0f) }
-
     val tts = remember {
-        android.speech.tts.TextToSpeech(context) { status ->
-            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+        TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
                 println("TTS: Khởi tạo thành công!")
             }
         }
     }
 
     LaunchedEffect(tts) {
-        tts.setLanguage(java.util.Locale("vi", "VN"))
+        tts.language = Locale("vi", "VN")
         alertViewModel.ttsCommand.collect { message ->
-            tts.speak(message, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MessageID")
+            tts.speak(message, TextToSpeech.QUEUE_FLUSH, null, "MessageID")
         }
     }
 
     LaunchedEffect(callState) {
         if (callState == "INCOMING") {
-            // Chuyển hướng ngay sang màn hình CallScreen mà không cần user bấm chọn
             navController.navigate("call_screen")
         }
     }
+
     LaunchedEffect(Unit) {
-
         mapViewModel.loadSuCoForMap(context)
-
         truSoViewModel.loadTruSoData()
-
         cameraViewModel.loadCameraData()
-
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -209,23 +214,26 @@ fun MapScreen(
 
     LaunchedEffect(suCoWithIcons, pointManager, showSuCo) {
         val manager = pointManager ?: return@LaunchedEffect
-        manager.deleteAll()
-        if (showSuCo) {
-            val options = suCoWithIcons.map { (suCo, bmp) ->
-                PointAnnotationOptions()
-                    .withPoint(Point.fromLngLat(suCo.kinhDo, suCo.viDo))
-                    .withIconImage(bmp)
-                    .withIconSize(1.0)
-                    // Thay vì dùng trường không tồn tại, ta dùng chuỗi cố định
-                    .withTextField("Sự cố #${suCo.id}")
-                    .withTextOffset(listOf(0.0, 2.3))
-                    .withTextColor(android.graphics.Color.RED)
-                    .withTextSize(11.0)
-                    .withTextHaloColor(android.graphics.Color.WHITE)
-                    .withTextHaloWidth(2.0)
+        try {
+            manager.deleteAll()
+            if (showSuCo && suCoWithIcons.isNotEmpty()) {
+                val labeledOptions = suCoWithIcons.map { (suCo, bmp) ->
+                    PointAnnotationOptions()
+                        .withPoint(Point.fromLngLat(suCo.kinhDo, suCo.viDo))
+                        .withIconImage(bmp)
+                        .withIconSize(1.0)
+                        .withTextField("Sự cố #${suCo.id}")
+                        .withTextOffset(listOf(0.0, 2.3))
+                        .withTextColor(android.graphics.Color.RED)
+                        .withTextSize(11.0)
+                        .withTextHaloColor(android.graphics.Color.WHITE)
+                        .withTextHaloWidth(2.0)
+                }
+                manager.create(labeledOptions)
             }
-            manager.create(options)
-            mapView?.invalidate()
+            mapView.invalidate()
+        } catch (e: Exception) {
+            Log.e("MAP_ERROR", "Lỗi khi cập nhật Marker: ${e.message}")
         }
     }
 
@@ -266,106 +274,70 @@ fun MapScreen(
                     .withTextHaloWidth(1.5)
             }
             manager.create(options)
-            mapView?.invalidate()
+            mapView.invalidate()
         }
     }
 
-    LaunchedEffect(suCoWithIcons, pointManager, showSuCo) {
-        val manager = pointManager ?: return@LaunchedEffect
-        try {
-            manager.deleteAll()
-
-            // Nếu bộ lọc đang bật và danh sách thực sự có phần tử thì mới vẽ mới
-            if (showSuCo && suCoWithIcons.isNotEmpty()) {
-                val optionsList = suCoWithIcons.map { (suCo, bmp) ->
-                    PointAnnotationOptions()
-                        .withPoint(Point.fromLngLat(suCo.kinhDo, suCo.viDo))
-                        .withIconImage(bmp)
-                }
-
-                manager.create(optionsList)
-            }
-
-            mapView?.invalidate()
-
-        } catch (e: Exception) {
-            android.util.Log.e("MAP_ERROR", "Lỗi khi cập nhật Marker: ${e.message}")
-        }
-    }
     LaunchedEffect(allRoutes, selectedIndex) {
         polylineManager?.deleteAll()
         allRoutes.forEachIndexed { idx, pts ->
             val color = if (idx == selectedIndex) "#4285F4" else "#888888"
-            polylineManager?.create(PolylineAnnotationOptions().withPoints(pts).withLineColor(color).withLineWidth(5.0))
+            polylineManager?.create(
+                PolylineAnnotationOptions()
+                    .withPoints(pts)
+                    .withLineColor(color)
+                    .withLineWidth(5.0)
+            )
         }
     }
 
-    var isPressingSOS by remember { mutableStateOf(false) }
-    var countdown by remember { mutableIntStateOf(5) }
-    val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
-
-    val sosScale by animateFloatAsState(
-        targetValue = if (isPressingSOS) 2.5f else 1f,
-        animationSpec = if (isPressingSOS) tween(5000, easing = LinearEasing) else tween(300),
-        label = "SOSScale"
-    )
-    val sosBlurAlpha by animateFloatAsState(
-        targetValue = if (isPressingSOS) 0.6f else 0f,
-        animationSpec = tween(500), label = "BlurAlpha"
-    )
     DisposableEffect(mapView) {
-
         val map = mapView
-
         onDispose {
-
-            map.location.removeOnIndicatorPositionChangedListener(
-                positionListener
-            )
-
+            map.location.removeOnIndicatorPositionChangedListener(positionListener)
             bearingListener?.let {
                 map.location.removeOnIndicatorBearingChangedListener(it)
             }
-
             map.location.updateSettings {
                 enabled = false
             }
-
             map.onStop()
             map.onDestroy()
-
-            android.util.Log.d(
-                "GPS_DEBUG",
-                "Đã cleanup Mapbox location"
-            )
+            Log.d("GPS_DEBUG", "Đã cleanup Mapbox location")
         }
     }
 
     Scaffold(
         bottomBar = {
-            NavigationBar(containerColor = Color.White) {
-                NavigationBarItem(selected = true, onClick = {}, icon = { Icon(Icons.Default.Map, null) }, label = { Text("Bản đồ") })
-                NavigationBarItem(
-                    selected = false,
-                    onClick = {
-                        if (isLoggedIn) onReportClick()
-                        else Toast.makeText(context, "Vui lòng đăng nhập", Toast.LENGTH_SHORT).show()
-                    },
-                    icon = { Icon(Icons.Default.AddAlert, null, tint = if (isLoggedIn) Color(0xFFD32F2F) else Color.Gray) },
-                    label = { Text("Báo cáo") }
-                )
-                NavigationBarItem(selected = false, onClick = { navController.navigate("home") }, icon = { Icon(Icons.Default.Person, null) }, label = { Text("Cá nhân") })
-            }
+            MapBottomBar(
+                isLoggedIn = isLoggedIn,
+                onReportClick = {
+                    if (isLoggedIn) {
+                        onReportClick()
+                    } else {
+                        Toast.makeText(context, "Vui lòng đăng nhập", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onProfileClick = { navController.navigate("home") }
+            )
         }
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
-                factory = {
+                factory = { _: Context ->
                     mapView.apply {
-                        mapboxMap.setCamera(CameraOptions.Builder().center(Point.fromLngLat(106.6297, 10.8231)).zoom(12.0).build())
-                        mapboxMap.loadStyleUri(Style.MAPBOX_STREETS) { style ->
+                        mapboxMap.setCamera(
+                            CameraOptions.Builder()
+                                .center(Point.fromLngLat(106.6297, 10.8231))
+                                .zoom(12.0)
+                                .build()
+                        )
+                        mapboxMap.loadStyleUri(Style.MAPBOX_STREETS) {
                             mapboxMap.addOnMapClickListener {
                                 focusManager.clearFocus()
                                 true
@@ -376,56 +348,69 @@ fun MapScreen(
                             cameraManager = annotations.createPointAnnotationManager()
                             polygonManager = annotations.createPolygonAnnotationManager()
 
-                            pointManager?.addClickListener(OnPointAnnotationClickListener { annotation ->
-                                suCoWithIcons.find { it.first.kinhDo == annotation.point.longitude() && it.first.viDo == annotation.point.latitude() }?.first?.let { mapSuCo ->
-                                    val foundSuCo = suCoList.find { it.id == mapSuCo.id } ?: mapSuCo
-
-                                    selectedSuCoDetail = UserSuCoDetailResponseDTO(
-                                        id = foundSuCo.id,
-                                        viDo = foundSuCo.viDo,
-                                        kinhDo = foundSuCo.kinhDo,
-                                        moTa = "Không có mô tả chi tiết",
-                                        tenLoai = "Sự cố giao thông",
-                                        iconUrl = foundSuCo.iconUrl,
-                                        trangThaiXuLy = foundSuCo.trangThaiXuLy,
-                                        mucDoNghiemTrong = foundSuCo.mucDoSuCo,
-                                        hinhAnhUrl = null,
-                                        doTinCay = null,
-                                        tenNguoiBao = null,
-                                        diaChi = null,
-                                        thoiGianTao = null
-                                    )
-
-                                    selectedMarkerType = "SU_CO"
-                                    showBottomSheet = true
+                            pointManager?.addClickListener(
+                                OnPointAnnotationClickListener { annotation ->
+                                    suCoWithIcons.find {
+                                        it.first.kinhDo == annotation.point.longitude() &&
+                                                it.first.viDo == annotation.point.latitude()
+                                    }?.first?.let { mapSuCo ->
+                                        val foundSuCo = suCoList.find { it.id == mapSuCo.id } ?: mapSuCo
+                                        selectedSuCoDetail = UserSuCoDetailResponseDTO(
+                                            id = foundSuCo.id,
+                                            viDo = foundSuCo.viDo,
+                                            kinhDo = foundSuCo.kinhDo,
+                                            moTa = "Không có mô tả chi tiết",
+                                            tenLoai = "Sự cố giao thông",
+                                            iconUrl = foundSuCo.iconUrl,
+                                            trangThaiXuLy = foundSuCo.trangThaiXuLy,
+                                            mucDoNghiemTrong = foundSuCo.mucDoSuCo,
+                                            hinhAnhUrl = null,
+                                            doTinCay = null,
+                                            tenNguoiBao = null,
+                                            diaChi = null,
+                                            thoiGianTao = null
+                                        )
+                                        selectedMarkerType = "SU_CO"
+                                        showBottomSheet = true
+                                    }
+                                    true
                                 }
-                                true
-                            })
+                            )
 
-                            truSoManager?.addClickListener(OnPointAnnotationClickListener { annotation ->
-                                truSoWithIcons.find { it.first.kinhDo == annotation.point.longitude() && it.first.viDo == annotation.point.latitude() }?.first?.let { item ->
-                                    selectedTruSo = item
-                                    selectedMarkerType = "TRU_SO"
-                                    showBottomSheet = true
+                            truSoManager?.addClickListener(
+                                OnPointAnnotationClickListener { annotation ->
+                                    truSoWithIcons.find {
+                                        it.first.kinhDo == annotation.point.longitude() &&
+                                                it.first.viDo == annotation.point.latitude()
+                                    }?.first?.let { item ->
+                                        selectedTruSo = item
+                                        selectedMarkerType = "TRU_SO"
+                                        showBottomSheet = true
+                                    }
+                                    true
                                 }
-                                true
-                            })
+                            )
 
-                            cameraManager?.addClickListener(OnPointAnnotationClickListener { annotation ->
-                                cameraWithIcons.find { it.first.kinhDo == annotation.point.longitude() && it.first.viDo == annotation.point.latitude() }?.first?.let { item ->
-                                    selectedCamera = item
-                                    selectedMarkerType = "CAMERA"
-                                    showBottomSheet = true
+                            cameraManager?.addClickListener(
+                                OnPointAnnotationClickListener { annotation ->
+                                    cameraWithIcons.find {
+                                        it.first.kinhDo == annotation.point.longitude() &&
+                                                it.first.viDo == annotation.point.latitude()
+                                    }?.first?.let { item ->
+                                        selectedCamera = item
+                                        selectedMarkerType = "CAMERA"
+                                        showBottomSheet = true
+                                    }
+                                    true
                                 }
-                                true
-                            })
+                            )
                         }
 
                         if (ContextCompat.checkSelfPermission(
                                 context,
                                 Manifest.permission.ACCESS_FINE_LOCATION
-                            ) == PackageManager.PERMISSION_GRANTED) {
-
+                            ) == PackageManager.PERMISSION_GRANTED
+                        ) {
                             location.updateSettings {
                                 enabled = true
                                 pulsingEnabled = true
@@ -434,29 +419,30 @@ fun MapScreen(
                             val listener = OnIndicatorBearingChangedListener { bearing ->
                                 userHeading = bearing.toFloat()
                             }
-
                             bearingListener = listener
-
                             location.addOnIndicatorBearingChangedListener(listener)
-
                             location.addOnIndicatorPositionChangedListener(positionListener)
                         }
                     }
                 }
             )
 
-            Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+            ) {
                 if (routePoints.isEmpty()) {
-                    SearchUI(
+                    MapSearchHeader(
                         searchText = searchText,
-                        onValueChange = {
+                        onSearchTextChange = {
                             searchText = it
                             searchViewModel.onSearchQueryChanged(it)
                         },
                         suggestions = suggestions,
-                        onSelected = { name ->
+                        onSuggestionSelected = { name ->
                             searchViewModel.getPointForName(name)?.let { pt ->
-                                mapView?.camera?.easeTo(
+                                mapView.camera.easeTo(
                                     CameraOptions.Builder().center(pt).zoom(15.0).build(),
                                     MapAnimationOptions.mapAnimationOptions { duration(1200) }
                                 )
@@ -465,519 +451,114 @@ fun MapScreen(
                         },
                         onMyLocationClick = {
                             lastUserLocation?.let { currentPoint ->
-                                mapView?.camera?.easeTo(
+                                mapView.camera.easeTo(
                                     CameraOptions.Builder().center(currentPoint).zoom(16.0).build(),
                                     MapAnimationOptions.mapAnimationOptions { duration(1000) }
                                 )
                             } ?: Toast.makeText(context, "Đang chờ GPS...", Toast.LENGTH_SHORT).show()
-                        }
+                        },
+                        showSuCo = showSuCo,
+                        onToggleSuCo = { mapViewModel.toggleFilter("SU_CO") },
+                        showTruSo = showTruSo,
+                        onToggleTruSo = { truSoViewModel.toggleFilter() },
+                        showCamera = showCamera,
+                        onToggleCamera = { cameraViewModel.toggleFilter() }
                     )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FilterChip(
-                            modifier = Modifier.weight(1f),
-                            selected = showSuCo,
-                            onClick = { mapViewModel.toggleFilter("SU_CO") },
-                            label = { Text("Sự cố", fontSize = 11.sp, maxLines = 1) },
-                            leadingIcon = { Icon(Icons.Default.Warning, null, modifier = Modifier.size(16.dp)) },
-                            colors = FilterChipDefaults.filterChipColors(containerColor = Color.White, labelColor = Color.Red, iconColor = Color.Red, selectedContainerColor = Color.Red, selectedLabelColor = Color.White),
-                            border = FilterChipDefaults.filterChipBorder(enabled = true, selected = showSuCo, borderColor = Color.Red, borderWidth = 1.dp)
-                        )
-
-                        FilterChip(
-                            modifier = Modifier.weight(1f),
-                            selected = showTruSo,
-                            onClick = { truSoViewModel.toggleFilter() },
-                            label = { Text("Trụ sở", fontSize = 11.sp, maxLines = 1) },
-                            leadingIcon = { Icon(Icons.Default.Business, null, modifier = Modifier.size(16.dp)) },
-                            colors = FilterChipDefaults.filterChipColors(containerColor = Color.White, labelColor = Color(0xFF2196F3), iconColor = Color(0xFF2196F3), selectedContainerColor = Color(0xFF2196F3), selectedLabelColor = Color.White),
-                            border = FilterChipDefaults.filterChipBorder(enabled = true, selected = showTruSo, borderColor = Color(0xFF2196F3), borderWidth = 1.dp)
-                        )
-
-                        FilterChip(
-                            modifier = Modifier.weight(1f),
-                            selected = showCamera,
-                            onClick = {cameraViewModel.toggleFilter() },
-                            label = { Text("Camera", fontSize = 11.sp, maxLines = 1) },
-                            leadingIcon = { Icon(Icons.Default.Videocam, null, modifier = Modifier.size(16.dp)) },
-                            colors = FilterChipDefaults.filterChipColors(containerColor = Color.White, labelColor = Color.Black, iconColor = Color.Black, selectedContainerColor = Color.Black, selectedLabelColor = Color.White),
-                            border = FilterChipDefaults.filterChipBorder(enabled = true, selected = showCamera, borderColor = Color.Black, borderWidth = 1.dp)
-                        )
-                    }
                 }
             }
 
-            Column(
-                modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 24.dp, end = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                SmallFloatingActionButton(
-                    onClick = { showRangeCircle = !showRangeCircle },
-                    containerColor = if (showRangeCircle) Color(0xFF4285F4) else Color.White,
-                    contentColor = if (showRangeCircle) Color.White else Color.Gray,
-                    shape = CircleShape
-                ) { Icon(Icons.Default.BlurCircular, "Vòng 100m") }
-
-                SmallFloatingActionButton(
-                    onClick = { alertViewModel.toggleSound() },
-                    containerColor = if (isSoundOn) Color(0xFF4CAF50) else Color.White,
-                    contentColor = if (isSoundOn) Color.White else Color.Gray,
-                    shape = CircleShape
-                ) { Icon(if (isSoundOn) Icons.Default.VolumeUp else Icons.Default.VolumeOff, "Giọng nói") }
-
-                FloatingActionButton(
-                    onClick = { navController.navigate("di_chuyen") },
-                    containerColor = Color(0xFF4285F4),
-                    contentColor = Color.White,
-                    shape = CircleShape
-                ) { Icon(Icons.Default.Directions, "Chỉ đường") }
-            }
+            MapFloatingControls(
+                showRangeCircle = showRangeCircle,
+                onToggleRangeCircle = { showRangeCircle = !showRangeCircle },
+                isSoundOn = isSoundOn,
+                onToggleSound = { alertViewModel.toggleSound() },
+                onDirectionsClick = { navController.navigate("di_chuyen") },
+                modifier = Modifier.align(Alignment.BottomEnd)
+            )
 
             if (routePoints.isNotEmpty()) {
-                RouteInfoUI(mode = mode, icon = modeIcon, duration = duration, distance = distance, onBack = { mapViewModel.clearRoute() }, onStartNav = {})
+                RouteInfoUI(
+                    mode = mode,
+                    icon = modeIcon,
+                    duration = duration,
+                    distance = distance,
+                    onBack = { mapViewModel.clearRoute() },
+                    onStartNav = {}
+                )
             }
 
             sosMessage?.let { message ->
-                ElevatedCard(
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 80.dp, start = 16.dp, end = 16.dp).fillMaxWidth(),
-                    colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFFE8F5E9)),
-                    shape = RoundedCornerShape(16.dp),
-                    elevation = CardDefaults.elevatedCardElevation(8.dp)
-                ) {
-                    Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.VerifiedUser, null, tint = Color(0xFF2E7D32), modifier = Modifier.size(32.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "HỆ THỐNG PHẢN HỒI", style = MaterialTheme.typography.labelSmall, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
-                            Text(text = message, style = MaterialTheme.typography.bodyMedium, color = Color.Black, fontWeight = FontWeight.Medium)
-
-                            if (handlingTruSoId != null && callState == "IDLE") {
-                                Button(
-                                    onClick = {
-                                        val rawId = handlingTruSoId!!
-                                        val targetId = if (rawId.startsWith("TRU_SO_")) rawId else "TRU_SO_$rawId"
-                                        if (SocketClientProvider.stompClient.isConnected) {
-                                            webrtcViewModel.startCall(targetId = targetId, myId = maThietBi)
-                                        } else {
-                                            Toast.makeText(context, "Kết nối máy chủ bận, hãy thử lại", Toast.LENGTH_SHORT).show()
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
-                                ) {
-                                    Icon(Icons.Default.Call, null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("GỌI CHO TRỤ SỞ TIẾP NHẬN")
-                                }
-                            }
+                SosResponseBanner(
+                    message = message,
+                    handlingTruSoId = handlingTruSoId,
+                    callState = callState,
+                    onCallTruSo = { rawId ->
+                        val targetId = if (rawId.startsWith("TRU_SO_")) rawId else "TRU_SO_$rawId"
+                        if (SocketClientProvider.stompClient.isConnected) {
+                            webrtcViewModel.startCall(targetId = targetId, myId = maThietBi)
+                        } else {
+                            Toast.makeText(
+                                context,
+                                "Kết nối máy chủ bận, hãy thử lại",
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
-                        IconButton(onClick = {
-                            webrtcViewModel.endCall (maThietBi)
-                            sosViewModel.clear()
-                        }) {
-                            Icon(Icons.Default.CallEnd, null, tint = Color.Red)
-                        }
-                    }
-                }
-            }
-
-            if (isPressingSOS) {
-                Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = sosBlurAlpha)).zIndex(5f).pointerInput(Unit) {})
-                Box(modifier = Modifier.fillMaxSize().zIndex(6f), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = countdown.toString(),
-                        modifier = Modifier.offset(y = (-100).dp),
-                        style = MaterialTheme.typography.displayLarge.copy(fontSize = 130.sp, fontWeight = FontWeight.Black, color = Color.Red)
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 100.dp)
-                    .size(80.dp)
-                    .scale(sosScale)
-                    .background(if (isPressingSOS) Color.Red else Color(0xFFD32F2F), CircleShape)
-                    .zIndex(7f)
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onPress = {
-                                isPressingSOS = true
-                                countdown = 5
-                                val timerJob = coroutineScope.launch {
-                                    for (i in 5 downTo 1) { countdown = i; delay(1000) }
-                                }
-                                val startTime = System.currentTimeMillis()
-                                try {
-                                    val released = try { awaitRelease(); true } catch (e: Exception) { false }
-                                    val duration = System.currentTimeMillis() - startTime
-                                    timerJob.cancel()
-                                    if (released && duration >= 5000) {
-                                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                                            vibrator.vibrate(android.os.VibrationEffect.createOneShot(500, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
-                                        } else { vibrator.vibrate(500) }
-                                        val lat = lastUserLocation?.latitude() ?: 0.0
-                                        val lng = lastUserLocation?.longitude() ?: 0.0
-                                        if (lat != 0.0) navController.navigate("tin_hieu_sos/$lat/$lng")
-                                    } else if (released) {
-                                        Toast.makeText(context, "Giữ thêm một chút nữa!", Toast.LENGTH_SHORT).show()
-                                    }
-                                } finally { isPressingSOS = false; countdown = 5 }
-                            }
-                        )
                     },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = if (isPressingSOS) "THẢ ĐỂ GỬI" else "SOS", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = if (isPressingSOS) 10.sp else 18.sp)
+                    onDismiss = {
+                        webrtcViewModel.endCall(maThietBi)
+                        sosViewModel.clear()
+                    },
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
             }
+
+            SosHoldButton(
+                lastUserLocation = lastUserLocation,
+                onSosTriggered = { lat, lng ->
+                    navController.navigate("tin_hieu_sos/$lat/$lng")
+                },
+                onTooShortRelease = {
+                    Toast.makeText(context, "Giữ thêm một chút nữa!", Toast.LENGTH_SHORT).show()
+                }
+            )
 
             if (showBottomSheet) {
-                ModalBottomSheet(
-                    onDismissRequest = { showBottomSheet = false },
-                    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false), // Vuốt trượt nửa màn hình linh hoạt
-                    containerColor = Color.White,
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(start = 24.dp, end = 24.dp, bottom = 32.dp, top = 4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally)
-                                .width(45.dp)
-                                .height(5.dp)
-                                .background(Color.LightGray, RoundedCornerShape(3.dp))
-                        )
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        when (selectedMarkerType) {
-                            "SU_CO" -> {
-                                selectedSuCoDetail?.let { suCo ->
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.Warning, null, tint = Color.Red, modifier = Modifier.size(28.dp))
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("THÔNG TIN SỰ CỐ", fontSize = 14.sp, color = Color.Red, fontWeight = FontWeight.Bold)
-                                    }
-                                    Spacer(modifier = Modifier.height(12.dp))
-
-                                    Text(text = suCo.tenLoai ?: "Sự cố không xác định", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-
-                                    Text(text = "Mô tả: ${suCo.moTa ?: "Không có mô tả chi tiết từ người dân."}", color = Color.DarkGray, fontSize = 15.sp, modifier = Modifier.padding(vertical = 4.dp))
-
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    AssistChip(
-                                        onClick = {},
-                                        label = { Text("Mức độ: ${suCo.mucDoNghiemTrong ?: "Chưa đánh giá"}") },
-                                        leadingIcon = { Icon(Icons.Default.ErrorOutline, null, tint = Color.Red) }
-                                    )
-
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Button(
-                                        onClick = {
-                                            mapViewModel.setEndPoint(Point.fromLngLat(suCo.kinhDo, suCo.viDo), "Sự cố: ${suCo.tenLoai}")
-                                            coroutineScope.launch {
-                                                mapViewModel.getFreeDirections()
-                                            }
-                                            showBottomSheet = false
-                                        },
-                                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4285F4)),
-                                        shape = RoundedCornerShape(12.dp)
-                                    ) {
-                                        Icon(Icons.Default.Navigation, null)
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("TỚI HIỆN TRƯỜNG SỰ CỐ", fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-
-                            "TRU_SO" -> {
-                                selectedTruSo?.let { truSo ->
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.Business, null, tint = Color(0xFF2196F3), modifier = Modifier.size(28.dp))
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("HỆ THỐNG CỨU HỘ", fontSize = 14.sp, color = Color(0xFF2196F3), fontWeight = FontWeight.Bold)
-                                    }
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    Text(text = truSo.tenTruSo, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                                    Spacer(modifier = Modifier.height(4.dp))
-
-                                    Text(
-                                        text = truSo.diaChi ?: "",
-                                        fontSize = 14.sp,
-                                        color = Color.Gray
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        OutlinedButton(
-                                            onClick = {
-                                                // Trigger cuộc gọi thoại qua socket
-                                                if (SocketClientProvider.stompClient.isConnected) {
-                                                    webrtcViewModel.startCall( "TRU_SO_${truSo.id}", maThietBi)
-                                                } else {
-                                                    Toast.makeText(context, "Mất kết nối máy chủ", Toast.LENGTH_SHORT).show()
-                                                }
-                                                showBottomSheet = false
-                                            },
-                                            modifier = Modifier.weight(1f).height(50.dp),
-                                            shape = RoundedCornerShape(12.dp)
-                                        ) {
-                                            Icon(Icons.Default.Call, null)
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Gọi cứu hộ")
-                                        }
-
-                                        Button(
-                                            onClick = {
-                                                mapViewModel.setEndPoint(Point.fromLngLat(truSo.kinhDo, truSo.viDo), truSo.tenTruSo)
-                                                coroutineScope.launch {
-                                                    mapViewModel.getFreeDirections()
-                                                }
-                                                showBottomSheet = false
-                                            },
-                                            modifier = Modifier.weight(1f).height(50.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3)),
-                                            shape = RoundedCornerShape(12.dp)
-                                        ) {
-                                            Icon(Icons.Default.Directions, null)
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Chỉ đường")
-                                        }
-                                    }
-                                }
-                            }
-
-                            "CAMERA" -> {
-                                selectedCamera?.let { camera ->
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.Videocam, null, tint = Color.Black, modifier = Modifier.size(28.dp))
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("CAMERA AN NINH GIAO THÔNG", fontSize = 14.sp, color = Color.Black, fontWeight = FontWeight.Bold)
-                                    }
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    Text(text = camera.tenCamera, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-
-                                    // 📝 Hiển thị mô tả camera nếu có từ backend
-                                    if (!camera.moTa.isNullOrBlank()) {
-                                        Text(text = camera.moTa, color = Color.Gray, fontSize = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
-                                    }
-
-                                    val isLiveAvailable = !camera.videoUrl.isNullOrBlank()
-                                    val statusColor = if (isLiveAvailable) Color(0xFF4CAF50) else Color.Red
-                                    val statusText = if (isLiveAvailable) "Đang hoạt động (Sẵn sàng kết nối)" else "Ngoại tuyến (Không có luồng phát)"
-
-                                    Text(
-                                        text = "Trạng thái: $statusText",
-                                        color = statusColor,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        modifier = Modifier.padding(vertical = 4.dp)
-                                    )
-
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Button(
-                                        onClick = {
-                                            // ✅ ĐÃ SỬA: Dùng hàm startCall có sẵn trong WebRTCViewModel của bạn
-                                            // Truyền chính xác: stompClient, targetId dạng "CAMERA_id", và maThietBi (myId)
-                                            webrtcViewModel.startCall(
-                                                targetId = "CAMERA_${camera.id}",
-                                                myId = maThietBi
-                                            )
-                                            showBottomSheet = false
-                                        },
-                                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
-                                        shape = RoundedCornerShape(12.dp),
-                                        enabled = isLiveAvailable
-                                    ) {
-                                        Icon(Icons.Default.LiveTv, null)
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("XEM STREAM LIVE REALTIME", fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
+                MarkerDetailBottomSheet(
+                    markerType = selectedMarkerType,
+                    suCoDetail = selectedSuCoDetail,
+                    truSo = selectedTruSo,
+                    camera = selectedCamera,
+                    onDismiss = { showBottomSheet = false },
+                    onNavigateToSuCo = { targetPoint, label ->
+                        mapViewModel.setEndPoint(targetPoint, label)
+                        coroutineScope.launch {
+                            mapViewModel.getFreeDirections()
                         }
+                    },
+                    onCallTruSo = { truSo ->
+                        if (SocketClientProvider.stompClient.isConnected) {
+                            webrtcViewModel.startCall("TRU_SO_${truSo.id}", maThietBi)
+                        } else {
+                            Toast.makeText(context, "Mất kết nối máy chủ", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onNavigateToTruSo = { truSo ->
+                        mapViewModel.setEndPoint(
+                            Point.fromLngLat(truSo.kinhDo, truSo.viDo),
+                            truSo.tenTruSo
+                        )
+                        coroutineScope.launch {
+                            mapViewModel.getFreeDirections()
+                        }
+                    },
+                    onWatchCameraLive = { camera ->
+                        webrtcViewModel.startCall(
+                            targetId = "CAMERA_${camera.id}",
+                            myId = maThietBi
+                        )
                     }
-                }
+                )
             }
         }
     }
-}
-
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SearchUI(
-    searchText: String,
-    onValueChange: (String) -> Unit,
-    suggestions: List<String>,
-    onSelected: (String) -> Unit,
-    onMyLocationClick: () -> Unit
-) {
-    var active by remember { mutableStateOf(false) }
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SearchBar(
-                query = searchText,
-                onQueryChange = onValueChange,
-                onSearch = { active = false; onSelected(searchText) },
-                active = active,
-                onActiveChange = { active = it },
-                placeholder = { Text("Tìm kiếm vị trí, sự cố...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (searchText.isNotEmpty()) {
-                        IconButton(onClick = { onValueChange("") }) { Icon(Icons.Default.Clear, contentDescription = null) }
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            ) {
-                suggestions.forEach { suggestion ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().pointerInput(Unit) {
-                            detectTapGestures(onTap = {
-                                onValueChange(suggestion)
-                                onSelected(suggestion)
-                                active = false
-                            })
-                        }.padding(16.dp)
-                    ) {
-                        Icon(Icons.Default.Place, contentDescription = null, tint = Color.Gray)
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Text(text = suggestion)
-                    }
-                }
-            }
-
-            if (!active) {
-                Spacer(modifier = Modifier.width(8.dp))
-                FloatingActionButton(
-                    onClick = onMyLocationClick,
-                    containerColor = Color.White,
-                    contentColor = Color(0xFF4285F4),
-                    shape = CircleShape,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(Icons.Default.MyLocation, contentDescription = "Vị trí của tôi")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun InfoDetailContent(
-    data: UserSuCoDetailResponseDTO,
-    userLocation: Point?,
-    onNavigate: (Point, String) -> Unit
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState()).navigationBarsPadding()
-    ) {
-        val (levelText, advice, color) = when (data.mucDoNghiemTrong?.uppercase()) {
-            "HIGH" -> Triple("CAO", "Không nên tiến đến gần!", Color.Red)
-            "MEDIUM" -> Triple("TRUNG BÌNH", "Hạn chế khi lưu thông qua khu vực.", Color(0xFFFFA000))
-            "LOW" -> Triple("THẤP", "Cảnh giác khi lưu thông.", Color(0xFF2E7D32))
-            else -> Triple("KHÔNG XÁC ĐỊNH", "Cẩn thận khi di chuyển.", Color.Gray)
-        }
-
-        Text(text = (data.tenLoai ?: data.moTa ?: "SỰ CỐ KHẨN CẤP").uppercase(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = color, modifier = Modifier.padding(bottom = 4.dp))
-
-        Surface(color = color.copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp), border = androidx.compose.foundation.BorderStroke(1.dp, color)) {
-            Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Warning, null, tint = color, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.6.dp))
-                Text(text = "Mức độ $levelText: $advice", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = color)
-            }
-        }
-
-        if (!data.diaChi.isNullOrBlank()) {
-            Text(text = "Địa điểm: ${data.diaChi}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
-        }
-        if (!data.tenNguoiBao.isNullOrBlank()) {
-            Text(text = "Người báo cáo: ${data.tenNguoiBao} (Độ tin cậy: ${data.doTinCay ?: 0}%)", style = MaterialTheme.typography.bodySmall, color = Color.Gray, modifier = Modifier.padding(top = 4.dp))
-        }
-
-        Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = { onNavigate(Point.fromLngLat(data.kinhDo, data.viDo), data.tenLoai ?: data.moTa ?: "Hiện trường sự cố") },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = color)
-        ) {
-            Icon(Icons.Default.Navigation, null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("DẪN ĐƯỜNG ĐẾN HIỆN TRƯỜNG")
-        }
-    }
-}
-@Composable
-fun RouteInfoUI(mode: String, icon: androidx.compose.ui.graphics.vector.ImageVector, duration: String, distance: String, onBack: () -> Unit, onStartNav: () -> Unit) {
-}
-
-fun createCameraIcon(context: Context): Bitmap {
-    return try {
-        // 1. Đọc trực tiếp file camera.jpg từ res/drawable thành Bitmap
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = false }
-        val originalBitmap = BitmapFactory.decodeResource(context.resources, R.drawable.camera, options)
-
-        // 2. Scale kích thước marker cho vừa vặn với bản đồ (ví dụ 90x90 px)
-        val targetSize = 90
-        Bitmap.createScaledBitmap(originalBitmap, targetSize, targetSize, true)
-    } catch (e: Exception) {
-        e.printStackTrace()
-        // Fallback: Tạo một bitmap trống màu đen nếu lỡ file bị lỗi
-        val fallback = Bitmap.createBitmap(70, 70, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(fallback)
-        canvas.drawColor(android.graphics.Color.BLACK)
-        fallback
-    }
-}
-fun createTruSoMarkerBitmap(context: Context): Bitmap {
-    return try {
-        // 1. Đọc trực tiếp file tru_so.png từ res/drawable thành Bitmap
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = false }
-        val originalBitmap = BitmapFactory.decodeResource(context.resources, R.drawable.tru_so, options)
-
-        // 2. Scale kích thước marker cho vừa vặn với bản đồ (ví dụ 100x100 px)
-        val targetSize = 100
-        Bitmap.createScaledBitmap(originalBitmap, targetSize, targetSize, true)
-    } catch (e: Exception) {
-        e.printStackTrace()
-        // Fallback: Tạo một bitmap trống màu xanh nếu lỡ file bị lỗi/không tìm thấy để tránh crash app
-        val fallback = Bitmap.createBitmap(80, 80, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(fallback)
-        canvas.drawColor(android.graphics.Color.BLUE)
-        fallback
-    }
-}
-fun createCirclePoints(center: Point, radiusInMeters: Double): List<Point> {
-    val degreesBetweenPoints = 8
-    val numberOfPoints = 360 / degreesBetweenPoints
-    val distRadians = radiusInMeters / 6371008.8
-    val centerLatRadians = Math.toRadians(center.latitude())
-    val centerLonRadians = Math.toRadians(center.longitude())
-    val points = mutableListOf<Point>()
-
-    for (index in 0 until numberOfPoints) {
-        val angle = Math.toRadians((index * degreesBetweenPoints).toDouble())
-        val latitudeRadians = Math.asin(Math.sin(centerLatRadians) * Math.cos(distRadians) + Math.cos(centerLatRadians) * Math.sin(distRadians) * Math.cos(angle))
-        val longitudeRadians = centerLonRadians + Math.atan2(Math.sin(angle) * Math.sin(distRadians) * Math.cos(centerLatRadians), Math.cos(distRadians) - Math.sin(centerLatRadians) * Math.sin(latitudeRadians))
-        points.add(Point.fromLngLat(Math.toDegrees(longitudeRadians), Math.toDegrees(latitudeRadians)))
-    }
-    points.add(points[0])
-    return points
 }
