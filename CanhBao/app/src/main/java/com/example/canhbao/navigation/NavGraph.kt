@@ -32,8 +32,8 @@ import com.example.canhbao.ui.screens.ThanhToanScreen
 // --- IMPORT CÁC MÀN HÌNH TÀI CHÍNH ĐÃ TÁCH ---
 import com.example.canhbao.ui.screens.theodoi.tien.thongke.ThongKeQuyScreen
 import com.example.canhbao.ui.screens.theodoi.tien.thongke.QuyenGopCongDongScreen
-import com.example.canhbao.ui.screens.theodoi.tien.doitien.DoiTienScreen
-import com.example.canhbao.ui.screens.theodoi.tien.doitien.LichSuDoiTienScreen
+import com.example.canhbao.ui.screens.DoiTienScreen
+import com.example.canhbao.ui.screens.LichSuDoiTienScreen
 import com.example.canhbao.ui.screens.theodoi.tien.quyengop.QuyenGopScreen
 import com.example.canhbao.ui.screens.theodoi.tien.quyengop.QuyenGopCaNhanScreen
 
