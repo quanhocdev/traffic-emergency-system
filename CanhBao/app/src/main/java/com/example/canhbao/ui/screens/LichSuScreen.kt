@@ -1,4 +1,4 @@
-package com.example.canhbao.ui.screens.theodoi
+package com.example.canhbao.ui.screens
 
 import android.util.Log
 import androidx.compose.foundation.background
