@@ -25,7 +25,7 @@ import com.example.canhbao.data.network.SocketClientProvider
 import com.example.canhbao.ui.screens.*
 import com.example.canhbao.ui.screens.CallScreen
 import com.example.canhbao.ui.screens.ChiTietBaoCaoScreen
-import com.example.canhbao.ui.screens.theodoi.tinhieu.ChiTietSosScreen
+import com.example.canhbao.ui.screens.ChiTietSosScreen
 import com.example.canhbao.ui.screens.theodoi.LichSuScreen
 import com.example.canhbao.ui.screens.theodoi.hoadon.ChiTietHoaDonScreen
 import com.example.canhbao.ui.screens.theodoi.hoadon.ThanhToanScreen
