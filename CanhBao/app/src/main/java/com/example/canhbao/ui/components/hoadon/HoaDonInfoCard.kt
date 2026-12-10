@@ -33,7 +33,7 @@ import com.example.canhbao.ui.theme.TrafficPaidBadgeBg
 import com.example.canhbao.ui.theme.TrafficPaidGreen
 import com.example.canhbao.ui.theme.TrafficTextLabelGray
 import com.example.canhbao.ui.theme.TrafficTextSlateCharcoal
-
+import java.math.BigDecimal
 @Composable
 fun HoaDonInfoCard(
     hoaDonId: Long?,
@@ -42,7 +42,7 @@ fun HoaDonInfoCard(
     userName: String?,
     userEmail: String?,
     noiDungXuLy: String?,
-    thanhTien: Double?,
+    thanhTien: BigDecimal?,
     createdAt: String?,
     trangThai: String?,
     modifier: Modifier = Modifier
@@ -76,7 +76,7 @@ fun HoaDonInfoCard(
             HoaDonInfoRow(label = "Nội dung xử lý", value = noiDungXuLy ?: "Không có")
             HoaDonInfoRow(
                 label = "Chi phí",
-                value = "${thanhTien ?: 0.0}",
+                value = thanhTien?.toPlainString() ?: "0",
                 valueColor = TrafficCancelRed,
                 isBoldValue = true
             )
