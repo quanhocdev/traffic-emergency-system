@@ -34,8 +34,8 @@ import com.example.canhbao.ui.screens.theodoi.tien.thongke.ThongKeQuyScreen
 import com.example.canhbao.ui.screens.theodoi.tien.thongke.QuyenGopCongDongScreen
 import com.example.canhbao.ui.screens.DoiTienScreen
 import com.example.canhbao.ui.screens.LichSuDoiTienScreen
-import com.example.canhbao.ui.screens.theodoi.tien.quyengop.QuyenGopScreen
-import com.example.canhbao.ui.screens.theodoi.tien.quyengop.QuyenGopCaNhanScreen
+import com.example.canhbao.ui.screens.QuyenGopScreen
+import com.example.canhbao.ui.screens.QuyenGopCaNhanScreen
 
 import com.example.canhbao.viewmodel.*
 import com.example.canhbao.viewmodel.call.CallViewModel
