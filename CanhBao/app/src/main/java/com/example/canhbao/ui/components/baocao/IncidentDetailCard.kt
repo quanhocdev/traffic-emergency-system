@@ -31,7 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.example.canhbao.data.model.suco.baocao.UserSuCoDetailResponseDTO
+import com.example.canhbao.data.model.suco.baocao.TheoDoiSuCoDetailResponseDTO
 import com.example.canhbao.data.network.AppConfig
 import com.example.canhbao.ui.theme.TrafficBlue
 import com.example.canhbao.ui.theme.TrafficBlueSoft
@@ -43,7 +43,7 @@ import com.example.canhbao.ui.theme.TrafficTextSlateCharcoal
 
 @Composable
 fun IncidentDetailCard(
-    suCoDetail: UserSuCoDetailResponseDTO,
+    suCoDetail: TheoDoiSuCoDetailResponseDTO,
     modifier: Modifier = Modifier
 ) {
     Card(

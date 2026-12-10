@@ -1,4 +1,4 @@
-package com.example.canhbao.ui.screen
+package com.example.canhbao.ui.screens
 
 import android.media.Ringtone
 import android.media.RingtoneManager

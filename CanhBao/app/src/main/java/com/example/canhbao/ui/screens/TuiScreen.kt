@@ -1,4 +1,4 @@
-package com.example.canhbao.ui.screen
+package com.example.canhbao.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
