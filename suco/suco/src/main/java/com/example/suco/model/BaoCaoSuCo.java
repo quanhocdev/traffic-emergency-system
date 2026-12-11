@@ -65,53 +65,103 @@ public class BaoCaoSuCo {
 
     private LocalDateTime thoiGianTao = LocalDateTime.now();
 
-@Enumerated(EnumType.STRING)
-@Column(name = "trang_thai_xu_ly")
-private TrangThaiXuLy trangThaiXuLy = TrangThaiXuLy.DA_TIEP_NHAN;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "trang_thai_xu_ly")
+    private TrangThaiXuLy trangThaiXuLy = TrangThaiXuLy.DA_TIEP_NHAN;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_tru_so_tiep_nhan")
+    private TruSo truSoTiepNhan;
 
-@ManyToOne(fetch = FetchType.LAZY)
-@JoinColumn(name = "id_tru_so_tiep_nhan")
-private TruSo truSoTiepNhan;
+    private Integer doTinCay = 1;
 
-private Integer doTinCay = 1;
+    @Column(name = "dia_chi", columnDefinition = "TEXT")
+    private String diaChi;
 
-@Column(name = "dia_chi", columnDefinition = "TEXT")
-private String diaChi;
+    public BaoCaoSuCo() {
+    }
 
-    public BaoCaoSuCo() {}
-    
-    public String getDiaChi() { return diaChi; }
-    public void setDiaChi(String diaChi) { this.diaChi = diaChi; }
-    
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public String getDiaChi() {
+        return diaChi;
+    }
 
-    public User getReporter() { return reporter; }
-    public void setReporter(User reporter) { this.reporter = reporter; }
+    public void setDiaChi(String diaChi) {
+        this.diaChi = diaChi;
+    }
 
-    public LoaiSuCo getLoaiSuCo() { return loaiSuCo; }
-    public void setLoaiSuCo(LoaiSuCo loaiSuCo) { this.loaiSuCo = loaiSuCo; }
+    public Long getId() {
+        return id;
+    }
 
-    public Double getKinhDo() { return kinhDo; }
-    public void setKinhDo(Double kinhDo) { this.kinhDo = kinhDo; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public Double getViDo() { return viDo; }
-    public void setViDo(Double viDo) { this.viDo = viDo; }
+    public User getReporter() {
+        return reporter;
+    }
 
-    public String getHinhAnhUrl() { return hinhAnhUrl; }
-    public void setHinhAnhUrl(String hinhAnhUrl) { this.hinhAnhUrl = hinhAnhUrl; }
+    public void setReporter(User reporter) {
+        this.reporter = reporter;
+    }
 
-    public String getHinhAnhPublicId() { return hinhAnhPublicId; }
-    public void setHinhAnhPublicId(String hinhAnhPublicId) { this.hinhAnhPublicId = hinhAnhPublicId; }
-    
-    public String getMoTa() { return moTa; }
-    public void setMoTa(String moTa) { this.moTa = moTa; }
+    public LoaiSuCo getLoaiSuCo() {
+        return loaiSuCo;
+    }
 
-    public boolean isAiXacNhan() { return aiXacNhan; }
-    public void setAiXacNhan(boolean aiXacNhan) { this.aiXacNhan = aiXacNhan; }
+    public void setLoaiSuCo(LoaiSuCo loaiSuCo) {
+        this.loaiSuCo = loaiSuCo;
+    }
 
-   public MucDoSuCo getMucDoSuCo() {
+    public Double getKinhDo() {
+        return kinhDo;
+    }
+
+    public void setKinhDo(Double kinhDo) {
+        this.kinhDo = kinhDo;
+    }
+
+    public Double getViDo() {
+        return viDo;
+    }
+
+    public void setViDo(Double viDo) {
+        this.viDo = viDo;
+    }
+
+    public String getHinhAnhUrl() {
+        return hinhAnhUrl;
+    }
+
+    public void setHinhAnhUrl(String hinhAnhUrl) {
+        this.hinhAnhUrl = hinhAnhUrl;
+    }
+
+    public String getHinhAnhPublicId() {
+        return hinhAnhPublicId;
+    }
+
+    public void setHinhAnhPublicId(String hinhAnhPublicId) {
+        this.hinhAnhPublicId = hinhAnhPublicId;
+    }
+
+    public String getMoTa() {
+        return moTa;
+    }
+
+    public void setMoTa(String moTa) {
+        this.moTa = moTa;
+    }
+
+    public boolean isAiXacNhan() {
+        return aiXacNhan;
+    }
+
+    public void setAiXacNhan(boolean aiXacNhan) {
+        this.aiXacNhan = aiXacNhan;
+    }
+
+    public MucDoSuCo getMucDoSuCo() {
         return mucDoSuCo;
     }
 
@@ -119,28 +169,43 @@ private String diaChi;
         this.mucDoSuCo = mucDoSuCo;
     }
 
-    public String getNguonBaoCao() { return nguonBaoCao; }
-    public void setNguonBaoCao(String nguonBaoCao) { this.nguonBaoCao = nguonBaoCao; }
+    public String getNguonBaoCao() {
+        return nguonBaoCao;
+    }
 
-    public LocalDateTime getThoiGianTao() { return thoiGianTao; }
-    public void setThoiGianTao(LocalDateTime thoiGianTao) { this.thoiGianTao = thoiGianTao; }
+    public void setNguonBaoCao(String nguonBaoCao) {
+        this.nguonBaoCao = nguonBaoCao;
+    }
 
+    public LocalDateTime getThoiGianTao() {
+        return thoiGianTao;
+    }
 
-public TruSo getTruSoTiepNhan() {
-    return truSoTiepNhan;
-}
+    public void setThoiGianTao(LocalDateTime thoiGianTao) {
+        this.thoiGianTao = thoiGianTao;
+    }
 
-public void setTruSoTiepNhan(TruSo truSoTiepNhan) {
-    this.truSoTiepNhan = truSoTiepNhan;
-}
-    
-  public TrangThaiXuLy getTrangThaiXuLy() {
-    return trangThaiXuLy;
-}
+    public TruSo getTruSoTiepNhan() {
+        return truSoTiepNhan;
+    }
 
-public void setTrangThaiXuLy(TrangThaiXuLy trangThaiXuLy) {
-    this.trangThaiXuLy = trangThaiXuLy;
-}  
-    public Integer getDoTinCay() { return doTinCay; }
-    public void setDoTinCay(Integer doTinCay) { this.doTinCay = doTinCay; }
+    public void setTruSoTiepNhan(TruSo truSoTiepNhan) {
+        this.truSoTiepNhan = truSoTiepNhan;
+    }
+
+    public TrangThaiXuLy getTrangThaiXuLy() {
+        return trangThaiXuLy;
+    }
+
+    public void setTrangThaiXuLy(TrangThaiXuLy trangThaiXuLy) {
+        this.trangThaiXuLy = trangThaiXuLy;
+    }
+
+    public Integer getDoTinCay() {
+        return doTinCay;
+    }
+
+    public void setDoTinCay(Integer doTinCay) {
+        this.doTinCay = doTinCay;
+    }
 }
