@@ -63,6 +63,9 @@ public class BaoCaoSuCo {
     @Column(name = "muc_do_su_co")
     private MucDoSuCo mucDoSuCo = MucDoSuCo.NONE;
 
+    @Column(name = "ban_kinh_anh_huong")
+    private Double banKinhAnhHuong;
+
     private LocalDateTime thoiGianTao = LocalDateTime.now();
 
     @Enumerated(EnumType.STRING)
@@ -167,6 +170,14 @@ public class BaoCaoSuCo {
 
     public void setMucDoSuCo(MucDoSuCo mucDoSuCo) {
         this.mucDoSuCo = mucDoSuCo;
+    }
+
+    public Double getBanKinhAnhHuong() {
+        return banKinhAnhHuong;
+    }
+
+    public void setBanKinhAnhHuong(Double banKinhAnhHuong) {
+        this.banKinhAnhHuong = banKinhAnhHuong;
     }
 
     public String getNguonBaoCao() {
