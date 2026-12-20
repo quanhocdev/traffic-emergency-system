@@ -2,7 +2,7 @@ package com.example.suco.service.xacthuc;
 
 import com.example.suco.model.RefreshTokens;
 import com.example.suco.model.enums.RefreshTokenType;
-import com.example.suco.repository.RefreshTokenRepository;
+import com.example.suco.repository.xacthuc.RefreshTokenRepository;
 import com.example.suco.security.TokenProvider;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -26,9 +26,7 @@ public class RefreshTokenService {
                         JwtDecoder jwtDecoder) {
 
                 this.refreshTokenRepository = refreshTokenRepository;
-
                 this.tokenProvider = tokenProvider;
-
                 this.jwtDecoder = jwtDecoder;
         }
 

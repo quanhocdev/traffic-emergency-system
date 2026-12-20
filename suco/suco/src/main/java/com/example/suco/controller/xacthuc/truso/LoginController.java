@@ -13,10 +13,8 @@ import com.example.suco.service.xacthuc.RefreshTokenService;
 import com.example.suco.model.RefreshTokens;
 import com.example.suco.model.TruSo;
 import com.example.suco.model.enums.RefreshTokenType;
-
-import com.example.suco.repository.RefreshTokenRepository;
 import com.example.suco.repository.vanhanh.TruSoRepository;
-
+import com.example.suco.repository.xacthuc.RefreshTokenRepository;
 import com.example.suco.security.TokenProvider;
 
 @Controller
@@ -46,11 +44,8 @@ public class LoginController {
                         RefreshTokenService refreshTokenService) {
 
                 this.truSoRepository = truSoRepository;
-
                 this.refreshTokenRepository = refreshTokenRepository;
-
                 this.tokenProvider = tokenProvider;
-
                 this.refreshTokenService = refreshTokenService;
         }
 
@@ -62,85 +57,51 @@ public class LoginController {
 
                 Optional<TruSo> truSo = truSoRepository.findByTenDangNhap(username);
 
-                // DEBUG
-                System.out.println("========== TRUSO LOGIN DEBUG ==========");
-                System.out.println("USERNAME = " + username);
-                System.out.println("USERNAME FOUND = " + truSo.isPresent());
-
                 if (truSo.isEmpty()) {
-                        System.out.println("RESULT = USER NOT FOUND");
-                        System.out.println("=======================================");
-
                         return ResponseEntity
                                         .status(401)
-                                        .body(Map.of("message", "Sai tài khoản hoặc mật khẩu"));
+                                        .body(Map.of(
+                                                        "message",
+                                                        "Sai tài khoản hoặc mật khẩu"));
                 }
 
                 TruSo t = truSo.get();
 
-                System.out.println("TRUSO ID = " + t.getId());
-                System.out.println("PASSWORD HASH LENGTH = " + t.getMatKhau().length());
-
-                boolean passwordMatch = passwordEncoder.matches(password, t.getMatKhau());
-
-                System.out.println("BCrypt MATCH = " + passwordMatch);
-                System.out.println("=======================================");
-
-                if (!passwordMatch) {
+                if (!passwordEncoder.matches(password, t.getMatKhau())) {
                         return ResponseEntity
                                         .status(401)
-                                        .body(Map.of("message", "Sai tài khoản hoặc mật khẩu"));
+                                        .body(Map.of(
+                                                        "message",
+                                                        "Sai tài khoản hoặc mật khẩu"));
                 }
 
-                /*
-                 * 1. Tạo Access Token
-                 */
+                // 1. Tạo Access Token
                 String accessToken = tokenProvider.generateAccessToken(
                                 String.valueOf(t.getId()),
                                 "TRUSO");
 
-                /*
-                 * Xóa refresh token cũ
-                 */
+                // Xóa refresh token cũ
                 refreshTokenService.deleteOldRefreshToken(
                                 String.valueOf(t.getId()),
                                 RefreshTokenType.TRUSO);
-                /*
-                 * 2. Tạo Refresh Token
-                 */
+
+                // 2. Tạo Refresh Token
                 TokenProvider.RefreshTokenInfo refreshInfo = tokenProvider.generateRefreshToken(
                                 String.valueOf(t.getId()),
                                 RefreshTokenType.TRUSO.name());
 
-                /*
-                 * 3. Lưu refresh token
-                 */
+                // 3. Lưu refresh token
                 RefreshTokens refreshToken = new RefreshTokens();
-
-                refreshToken.setJti(
-                                refreshInfo.jti());
-
-                refreshToken.setAccountId(
-                                String.valueOf(t.getId()));
-
-                refreshToken.setAccountType(
-                                RefreshTokenType.TRUSO);
-
-                refreshToken.setRole(
-                                "TRUSO");
-
-                refreshToken.setExpiresAt(
-                                refreshInfo.expiresAt());
+                refreshToken.setJti(refreshInfo.jti());
+                refreshToken.setAccountId(String.valueOf(t.getId()));
+                refreshToken.setAccountType(RefreshTokenType.TRUSO);
+                refreshToken.setRole("TRUSO");
+                refreshToken.setExpiresAt(refreshInfo.expiresAt());
 
                 refreshTokenRepository.save(refreshToken);
 
-                /*
-                 * 4. Tạo Cookie
-                 */
-
-                ResponseCookie accessCookie = ResponseCookie.from(
-                                "accessToken",
-                                accessToken)
+                // 4. Tạo Cookie
+                ResponseCookie accessCookie = ResponseCookie.from("accessToken", accessToken)
                                 .httpOnly(true)
                                 .secure(false)
                                 .path("/")
@@ -148,9 +109,7 @@ public class LoginController {
                                 .maxAge(accessExpirationMs / 1000)
                                 .build();
 
-                ResponseCookie refreshCookie = ResponseCookie.from(
-                                "refreshToken",
-                                refreshInfo.token())
+                ResponseCookie refreshCookie = ResponseCookie.from("refreshToken", refreshInfo.token())
                                 .httpOnly(true)
                                 .secure(false)
                                 .path("/")
@@ -159,26 +118,13 @@ public class LoginController {
                                 .build();
 
                 return ResponseEntity.ok()
-
-                                .header(
-                                                HttpHeaders.SET_COOKIE,
-                                                accessCookie.toString())
-
-                                .header(
-                                                HttpHeaders.SET_COOKIE,
-                                                refreshCookie.toString())
-
+                                .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
+                                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
                                 .body(
                                                 Map.of(
-                                                                "message",
-                                                                "Login success",
-                                                                "id",
-                                                                t.getId(),
-                                                                "tenTruSo",
-                                                                t.getTenTruSo(),
-                                                                "tenDangNhap",
-                                                                t.getTenDangNhap()));
-
+                                                                "message", "Login success",
+                                                                "id", t.getId(),
+                                                                "tenTruSo", t.getTenTruSo(),
+                                                                "tenDangNhap", t.getTenDangNhap()));
         }
-
 }

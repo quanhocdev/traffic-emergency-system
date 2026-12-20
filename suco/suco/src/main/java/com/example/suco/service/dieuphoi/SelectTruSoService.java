@@ -23,13 +23,13 @@ public class SelectTruSoService {
     @Autowired
     private TruSoRepository truSoRepository;
 
- private boolean isAvailable(TruSo truSo) {
+    private boolean isAvailable(TruSo truSo) {
 
-    return truSo.getTrangThaiHoatDong()
-            == TrangThaiHoatDongTruSo.SAN_SANG;
-}
+        return truSo.getTrangThaiHoatDong() == TrangThaiHoatDongTruSo.SAN_SANG;
+    }
 
-    // Trả về trụ sở gần nhất trong bán kính tìm kiếm, nếu không có thì trả về trụ sở gần nhất trên toàn bộ hệ thống    
+    // Trả về trụ sở gần nhất trong bán kính tìm kiếm, nếu không có thì trả về trụ
+    // sở gần nhất trên toàn bộ hệ thống
     public TruSo selectNearest(double lat, double lng) {
 
         List<TruSo> candidates = geoHashService.findTruSoInArea(lat, lng);
@@ -40,9 +40,8 @@ public class SelectTruSoService {
 
         return candidates.stream()
                 .filter(this::isAvailable)
-                .min(Comparator.comparingDouble(ts ->
-                        distanceService.calculateDistanceInMeters(lat, lng, ts.getViDo(), ts.getKinhDo())
-                ))
+                .min(Comparator.comparingDouble(
+                        ts -> distanceService.calculateDistanceInMeters(lat, lng, ts.getViDo(), ts.getKinhDo())))
                 .orElse(null);
     }
 
@@ -52,10 +51,9 @@ public class SelectTruSoService {
         List<TruSo> candidates = geoHashService.findTruSoInArea(lat, lng);
 
         return candidates.stream()
-        
-                .sorted(Comparator.comparingDouble(ts ->
-                        distanceService.calculateDistanceInMeters(lat, lng, ts.getViDo(), ts.getKinhDo())
-                ))
+
+                .sorted(Comparator.comparingDouble(
+                        ts -> distanceService.calculateDistanceInMeters(lat, lng, ts.getViDo(), ts.getKinhDo())))
                 .toList();
     }
 }
