@@ -67,10 +67,14 @@ interface BaoCaoSuCoApi {
     ): TheoDoiSuCoDetailResponseDTO
 
     @GET("/api/tru-so/all")
-    suspend fun getAllTruSo(): List<TruSoMapDto>
+    suspend fun getAllTruSo(
+        @Header("Authorization") token: String
+    ): List<TruSoMapDto>
 
     @GET("/api/camera/all")
-    suspend fun getAllCamera(): List<CameraMapDto>
+    suspend fun getAllCamera(
+        @Header("Authorization") token: String
+    ): List<CameraMapDto>
 
 
     // TÍN HIỆU SOS KHẨN CẤP

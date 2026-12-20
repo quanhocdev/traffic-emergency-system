@@ -61,8 +61,7 @@ object SocketClientProvider {
         Log.d("SOCKET_DEBUG", "Create socket")
     }
 
-    suspend fun ensureConnected(): StompClient {
-
+    suspend fun ensureConnected(): StompClient? {
         val token = FirebaseTokenProvider.getToken()
         initNewClient(token)
 
@@ -81,21 +80,26 @@ object SocketClientProvider {
                         }
 
                         LifecycleEvent.Type.ERROR -> {
-                            Log.e("SOCKET_DEBUG", "ERROR", event.exception)
+                            Log.e("SOCKET_DEBUG", "Socket connection error: ${event.exception?.message}")
+                            // AN TOÀN: Kiểm tra nếu coroutine còn chờ thì trả về null hoặc xử lý nhẹ nhàng thay vì throw exception chết app
                             if (cont.isActive) {
-                                cont.resumeWith(Result.failure(Exception("Socket error")))
+                                // Trả về null thay vì ném exception làm crash app
+                                cont.resume(null)
                             }
                         }
 
                         LifecycleEvent.Type.CLOSED -> {
-                            Log.e("SOCKET_DEBUG", "CLOSED")
+                            Log.w("SOCKET_DEBUG", "Socket closed")
                         }
 
                         else -> {}
                     }
 
-                }, {
-                    Log.e("SOCKET_DEBUG", "Lifecycle error", it)
+                }, { throwable ->
+                    Log.e("SOCKET_DEBUG", "Lifecycle error", throwable)
+                    if (cont.isActive) {
+                        cont.resume(null)
+                    }
                 })
 
             cont.invokeOnCancellation {

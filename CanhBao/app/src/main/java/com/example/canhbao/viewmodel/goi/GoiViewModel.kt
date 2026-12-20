@@ -35,12 +35,19 @@ class GoiViewModel(private val api: BaoCaoSuCoApi) : ViewModel() {
 
 
     // Kết nối Socket thông qua Provider tập trung
+    // Kết nối Socket thông qua Provider tập trung
     fun connectSocket() {
         viewModelScope.launch {
 
             try {
 
                 val activeClient = SocketClientProvider.ensureConnected()
+
+                // Kiểm tra null an toàn trước khi dùng
+                if (activeClient == null) {
+                    Log.w("WebSocket_Goi", "Không thể kết nối socket (activeClient = null)")
+                    return@launch
+                }
 
                 if (userSocketManager != null) {
                     return@launch

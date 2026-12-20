@@ -136,10 +136,17 @@ class TheoDoiTinHieuViewModel : ViewModel() {
 
         viewModelScope.launch {
 
+            // Đưa check này lên đầu để tránh gọi thừa khi đã khởi tạo
+            if (userSocketManager != null) {
+                return@launch
+            }
+
             val activeClient =
                 SocketClientProvider.ensureConnected()
 
-            if (userSocketManager != null) {
+            // Kiểm tra null an toàn tuyệt đối trước khi truyền vào UserSocketManager
+            if (activeClient == null) {
+                Log.w("WebSocket_TinHieu", "Không thể kết nối socket (activeClient = null)")
                 return@launch
             }
 

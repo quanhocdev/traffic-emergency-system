@@ -1,7 +1,4 @@
 :root {
-  --sidebar-width: 260px;
-  --sidebar-collapsed-width: 75px;
-  --primary-color: #1a1a1a;
   --accent-color: #3b82f6;
   --glass-bg: rgba(255, 255, 255, 0.95);
   --glass-border: rgba(255, 255, 255, 0.3);
@@ -11,81 +8,114 @@
   box-sizing: border-box;
 }
 
-/* ============== CẤU TRÚC CHÍNH ============== */
-html,
-body {
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  font-family: "Inter", system-ui, sans-serif;
-  overflow: hidden;
+/* Bỏ dải chừa thanh cuộn do sidebar-truso.css đặt */
+html {
+  scrollbar-gutter: auto;
 }
 
-#main-container {
-  height: 100vh;
-  overflow: hidden;
-}
-
-/* ============== MAP & CONTROLS ============== */
-#map-wrapper {
-  flex-grow: 1;
+/* ===== KHÔNG GIAN CHÍNH ===== */
+/* Sidebar đã nằm cạnh nhờ body { display: flex }, KHÔNG dùng margin-left */
+.main-content {
   position: relative;
-  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
 }
 
-#adminMap {
+#map {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
 
-/* Map Controls */
-#map-controls {
+/* ===== BẢNG TRẠNG THÁI TRỤ SỞ ===== */
+#station-control-panel {
   position: absolute;
   top: 20px;
-  right: 20px;
-  display: flex;
-  gap: 8px;
+  left: 20px;
+  width: 240px;
   z-index: 1050;
-  background: rgba(26, 26, 26, 0.9);
+  background: var(--glass-bg);
   backdrop-filter: blur(12px);
-  padding: 8px;
-  border-radius: 16px;
   border: 1px solid var(--glass-border);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  border-radius: 14px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 
-.control-tab {
-  width: 48px;
-  height: 48px;
-  background: transparent;
-  border-radius: 12px;
+.scp-trigger {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
+  padding: 12px 16px;
   cursor: pointer;
-  transition: all 0.3s ease;
-  color: #ffffff;
-  font-size: 20px;
+  font-weight: 600;
 }
 
-.control-tab:hover {
-  background: rgba(255, 255, 255, 0.15);
-  transform: translateY(-2px);
+.station-status-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.status-dot {
+  font-size: 10px;
+}
+.chevron-icon {
+  transition: transform 0.3s ease;
 }
 
-.control-tab.active {
+.scp-content {
+  display: none;
+  padding: 0 16px 16px;
+  border-top: 1px solid #f1f5f9;
+}
+
+#station-control-panel.open .scp-content,
+#station-control-panel.show .scp-content,
+#station-control-panel.active .scp-content {
+  display: block;
+}
+
+#station-control-panel.open .chevron-icon,
+#station-control-panel.show .chevron-icon,
+#station-control-panel.active .chevron-icon {
+  transform: rotate(180deg);
+}
+
+.scp-content .form-group {
+  margin: 12px 0;
+}
+.scp-content label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 6px;
+  color: #475569;
+}
+.scp-content select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.scp-content button {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
   background: var(--accent-color);
-  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-/* ============== NOTIFICATION ============== */
-#notification-bell {
+/* ===== CHUÔNG THÔNG BÁO ===== */
+#noti-bell {
   position: absolute;
   top: 20px;
-  right: 290px;
+  right: 70px; /* chừa chỗ cho nút zoom của Mapbox */
   width: 50px;
   height: 50px;
-  background: white;
+  background: #fff;
   color: #1a1a1a;
   border-radius: 50%;
   display: flex;
@@ -94,67 +124,75 @@ body {
   cursor: pointer;
   z-index: 1050;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease;
 }
-
-#notification-bell:hover {
+#noti-bell:hover {
   transform: scale(1.08);
 }
 
-#notification-bell .badge {
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  background: #ef4444;
-  color: white;
-  font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 50%;
-  border: 2px solid white;
-  font-weight: bold;
+.bell-icon-wrapper {
+  position: relative;
+  display: flex;
 }
 
-.notification-dropdown {
+#noti-count {
   position: absolute;
-  top: 65px;
+  top: -10px;
+  right: -12px;
+  min-width: 20px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 2px 6px;
+  border-radius: 10px;
+  border: 2px solid #fff;
+  text-align: center;
+}
+
+#noti-list {
+  display: none;
+  position: absolute;
+  top: 60px;
   right: 0;
   width: 340px;
-  background: white;
+  background: #fff;
   border-radius: 12px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-  display: none;
-  z-index: 1060;
   overflow: hidden;
+  cursor: default;
+  z-index: 1060;
 }
-
-.notification-dropdown.show {
+#noti-list.show,
+#noti-list.open,
+#noti-list.active {
   display: block;
 }
 
-/* ============== SIDE PANELS ============== */
-.side-panel {
-  position: absolute;
-  top: 85px;
-  right: -380px;
-  width: 340px;
-  max-height: calc(100vh - 110px);
+.noti-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 16px;
+  font-weight: 600;
+  border-bottom: 1px solid #f1f5f9;
+}
+.clear-all {
+  color: var(--accent-color);
+  font-size: 13px;
+  cursor: pointer;
+}
+#noti-items-container {
+  max-height: 360px;
   overflow-y: auto;
-  background: var(--glass-bg);
-  backdrop-filter: blur(16px);
+}
+#empty-noti {
   padding: 24px;
-  border-radius: 20px;
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
-  transition: right 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-  z-index: 1040;
-  border: 1px solid var(--glass-border);
+  text-align: center;
+  color: #94a3b8;
 }
 
-.side-panel.open {
-  right: 20px;
-}
-
-/* Incident Detail Panel */
-.incident-detail-panel {
+/* ===== PANEL CHI TIẾT SOS ===== */
+#sos-detail-panel {
   position: absolute;
   top: 85px;
   right: -480px;
@@ -164,17 +202,17 @@ body {
   backdrop-filter: blur(20px);
   border-radius: 24px;
   box-shadow: -20px 15px 45px rgba(0, 0, 0, 0.15);
-  transition: right 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-  z-index: 1040;
-  overflow-y: auto;
   border: 1px solid rgba(0, 0, 0, 0.08);
+  overflow-y: auto;
+  z-index: 1040;
+  transition: right 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-
-.incident-detail-panel.open {
+#sos-detail-panel.open,
+#sos-detail-panel.show,
+#sos-detail-panel.active {
   right: 20px;
 }
 
-/* ============== PANEL HEADER ============== */
 .panel-header {
   display: flex;
   justify-content: space-between;
@@ -183,89 +221,30 @@ body {
   border-bottom: 1px solid #f1f5f9;
   position: sticky;
   top: 0;
-  background: white;
+  background: #fff;
   z-index: 10;
-  border-top-left-radius: 24px;
-  border-top-right-radius: 24px;
+  font-weight: 600;
+}
+.panel-body {
+  padding: 24px;
 }
 
-.close-btn {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s;
+#panel-content img.main-img {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+.info-section-card {
+  background: #fff;
+  border: 1px solid #f1f5f9;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
 }
 
-.close-btn:hover {
-  background: #fee2e2;
-  color: #ef4444;
-  border-color: #fecaca;
-}
-
-/* ============== RESPONSIVE ============== */
-@media (max-width: 992px) {
-  .side-panel,
-  .incident-detail-panel {
-    width: 90%;
-    max-width: 380px;
-    right: -100%;
-  }
-
-  .side-panel.open,
-  .incident-detail-panel.open {
-    right: 5%;
-  }
-}
-
-@media (max-width: 768px) {
-  #map-controls {
-    top: 15px;
-    right: 15px;
-    padding: 6px;
-    gap: 4px;
-  }
-
-  .control-tab {
-    width: 44px;
-    height: 44px;
-    font-size: 18px;
-  }
-
-  #notification-bell {
-    top: 15px;
-    right: 75px;
-    width: 46px;
-    height: 46px;
-  }
-
-  .side-panel,
-  .incident-detail-panel {
-    top: 70px;
-    padding: 20px;
-  }
-}
-
-@media (max-width: 576px) {
-  .side-panel,
-  .incident-detail-panel {
-    width: 95%;
-    right: -100%;
-    border-radius: 16px;
-  }
-
-  .side-panel.open,
-  .incident-detail-panel.open {
-    right: 10px;
-  }
-}
-
-/* ============== MARKER & HIỆU ỨNG ============== */
+/* ===== MARKER ===== */
 .custom-marker {
   width: 45px;
   height: 58px;
@@ -274,12 +253,11 @@ body {
   align-items: center;
   cursor: pointer;
 }
-
 .marker-pin {
   width: 45px;
   height: 45px;
   border-radius: 50%;
-  background: white;
+  background: #fff;
   border: 4px solid;
   display: flex;
   justify-content: center;
@@ -287,7 +265,6 @@ body {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
   flex-shrink: 0;
 }
-
 .marker-tail {
   width: 4px;
   height: 13px;
@@ -296,12 +273,10 @@ body {
   border-radius: 2px;
 }
 
-/* Pulse effect */
 .pending-marker .marker-pin {
   animation: pulse-border 2s infinite;
   border-color: #3498db !important;
 }
-
 @keyframes pulse-border {
   0% {
     box-shadow: 0 0 0 0 rgba(52, 152, 219, 0.7);
@@ -314,28 +289,25 @@ body {
   }
 }
 
-/* ============== UTILITIES ============== */
-#incident-detail-content img.main-img {
-  width: 100%;
-  height: 220px;
-  object-fit: cover;
-  border-radius: 16px;
-  margin-bottom: 20px;
+/* ===== RESPONSIVE ===== */
+@media (max-width: 992px) {
+  #sos-detail-panel {
+    width: 90%;
+    max-width: 380px;
+    right: -100%;
+  }
+  #sos-detail-panel.open,
+  #sos-detail-panel.show,
+  #sos-detail-panel.active {
+    right: 5%;
+  }
 }
-
-.info-section-card {
-  background: white;
-  border: 1px solid #f1f5f9;
-  border-radius: 14px;
-  padding: 16px;
-  margin-bottom: 16px;
-}
-
-/* Button chung */
-button {
-  transition: all 0.3s ease;
-}
-
-button:hover {
-  transform: translateY(-1px);
+@media (max-width: 576px) {
+  #noti-list {
+    width: 290px;
+    right: -60px;
+  }
+  #station-control-panel {
+    width: 200px;
+  }
 }

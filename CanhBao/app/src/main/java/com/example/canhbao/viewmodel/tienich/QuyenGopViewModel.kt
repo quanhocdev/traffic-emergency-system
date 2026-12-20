@@ -92,7 +92,7 @@ class QuyenGopViewModel : ViewModel() {
                 // Nhận GiaoDichResultDTO từ backend trả về
                 if (response.isSuccessful && response.body()?.success == true) {
 
-                    // 1. Trừ điểm nóng trên UI ngay tức khắc
+                    // 1. Trừ điểm nóng trên UI ngay tức khắc (Đã bổ sung dấu trừ -)
                     userDetail?.let { current ->
                         userDetail = current.copy(
                             totalPoints = (current.totalPoints - soDiem).coerceAtLeast(0)
@@ -122,15 +122,23 @@ class QuyenGopViewModel : ViewModel() {
             }
         }
     }
+
     private fun connectSocket() {
 
         viewModelScope.launch {
 
+            // Đưa check này lên đầu để tránh gọi ensureConnected thừa nếu đã khởi tạo
+            if (userSocketManager != null)
+                return@launch
+
             val client =
                 SocketClientProvider.ensureConnected()
 
-            if (userSocketManager != null)
+            // Kiểm tra null an toàn tuyệt đối trước khi truyền vào UserSocketManager
+            if (client == null) {
+                Log.w("QuyenGopVM", "Không thể kết nối socket (client = null)")
                 return@launch
+            }
 
             userSocketManager =
                 UserSocketManager(client).apply {

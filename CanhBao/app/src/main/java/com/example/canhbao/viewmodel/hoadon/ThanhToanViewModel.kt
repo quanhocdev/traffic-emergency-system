@@ -47,9 +47,16 @@ class ThanhToanViewModel : ViewModel() {
 
         viewModelScope.launch {
 
+            // Kiểm tra trước để tránh gọi thừa
+            if (userSocketManager != null) return@launch
+
             val activeClient = SocketClientProvider.ensureConnected()
 
-            if (userSocketManager != null) return@launch
+            // Kiểm tra null an toàn tuyệt đối trước khi truyền vào UserSocketManager
+            if (activeClient == null) {
+                Log.w("ThanhToanSocket", "Không thể kết nối socket (activeClient = null)")
+                return@launch
+            }
 
             userSocketManager = UserSocketManager(activeClient).apply {
 

@@ -1,6 +1,7 @@
 package com.example.suco.controller.vanhanh.camera;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize; // ✅ Import thư viện này
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,24 +23,32 @@ public class CameraApiController {
     private CameraService cameraService;
 
     @Autowired
-private SuCoAdminRepository baoCaoSuCoRepository;
+    private SuCoAdminRepository baoCaoSuCoRepository;
 
-@Autowired
-private CameraNearService cameraNearService;
+    @Autowired
+    private CameraNearService cameraNearService;
 
     @GetMapping("/all")
+    @PreAuthorize("hasAnyRole('USER', 'TRUSO', 'ADMIN')")
     public List<CameraMapDto> getAllCamera() {
-        return cameraService.getAllCameraForMap();
+        try {
+            return cameraService.getAllCameraForMap();
+        } catch (Exception e) {
+            System.err.println("🔥 LỖI TẠI CAMERA CONTROLLER: " + e.getMessage());
+            e.printStackTrace(); // In toàn bộ vết lỗi ra console
+            throw e;
+        }
     }
+
     @GetMapping("/near-by-incident/{id}")
+    @PreAuthorize("hasAnyRole('USER', 'TRUSO', 'ADMIN')") // ✅ Cho phép ROLE_USER truy cập
     public List<CameraMapDto> getCameraByIncident(@PathVariable Long id) {
 
-    BaoCaoSuCo report = baoCaoSuCoRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy sự cố"));
+        BaoCaoSuCo report = baoCaoSuCoRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy sự cố"));
 
-    return cameraNearService.getCamerasNearIncident(
-            report.getViDo(),
-            report.getKinhDo()
-    );
-}
+        return cameraNearService.getCamerasNearIncident(
+                report.getViDo(),
+                report.getKinhDo());
+    }
 }

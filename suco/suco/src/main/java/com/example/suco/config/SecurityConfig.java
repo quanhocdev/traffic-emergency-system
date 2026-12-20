@@ -1,65 +1,65 @@
-
 package com.example.suco.config;
 
-import com.example.suco.repository.xacthuc.RefreshTokenRepository;
 import com.example.suco.security.FirebaseFilter;
 import com.example.suco.security.JwtAuthenticationEntryPoint;
 import com.example.suco.service.xacthuc.LogoutService;
-
 import jakarta.servlet.http.Cookie;
-
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.Jwt;
 
 @Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
         private final FirebaseFilter firebaseFilter;
-
         private final LogoutService logoutService;
-
-        private final RefreshTokenRepository refreshTokenRepository;
-
         private final JwtDecoder jwtDecoder;
-
         private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
 
         public SecurityConfig(
                         FirebaseFilter firebaseFilter,
-                        RefreshTokenRepository refreshTokenRepository,
                         JwtDecoder jwtDecoder,
                         LogoutService logoutService,
                         JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint) {
                 this.firebaseFilter = firebaseFilter;
-                this.refreshTokenRepository = refreshTokenRepository;
                 this.jwtDecoder = jwtDecoder;
                 this.logoutService = logoutService;
                 this.jwtAuthenticationEntryPoint = jwtAuthenticationEntryPoint;
         }
 
+        // Tránh Servlet Container tự đăng ký FirebaseFilter ngoài SecurityFilterChain
         @Bean
-        public SecurityFilterChain filterChain(
-                        HttpSecurity http) throws Exception {
+        public FilterRegistrationBean<FirebaseFilter> firebaseFilterRegistration() {
+                FilterRegistrationBean<FirebaseFilter> registration = new FilterRegistrationBean<>();
+                registration.setFilter(firebaseFilter);
+                registration.setEnabled(false);
+                return registration;
+        }
+
+        @Bean
+        public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+                BearerTokenResolver defaultResolver = new DefaultBearerTokenResolver();
 
                 http
-                                // JWT stateless
                                 .csrf(csrf -> csrf.disable())
-
-                                .sessionManagement(session -> session.sessionCreationPolicy(
-                                                SessionCreationPolicy.STATELESS))
-
+                                .sessionManagement(session -> session
+                                                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                                 .authorizeHttpRequests(auth -> auth
-
                                                 // Static resources
                                                 .requestMatchers(
                                                                 "/css/**",
@@ -89,32 +89,18 @@ public class SecurityConfig {
                                                                 "/api/sos/map")
                                                 .permitAll()
 
-                                                // Admin pages
-                                                .requestMatchers(
-                                                                "/admin/**")
-                                                .hasAnyAuthority(
-                                                                "ROLE_ADMIN",
-                                                                "SCOPE_ADMIN")
-
-                                                // Admin APIs
-                                                .requestMatchers(
-                                                                "/api/admin/**",
-                                                                "/api/goi/**")
-                                                .hasAnyAuthority(
-                                                                "ROLE_ADMIN",
-                                                                "SCOPE_ADMIN")
+                                                // Admin pages & APIs
+                                                .requestMatchers("/admin/**")
+                                                .hasAnyAuthority("ROLE_ADMIN", "SCOPE_ADMIN")
+                                                .requestMatchers("/api/admin/**", "/api/goi/**")
+                                                .hasAnyAuthority("ROLE_ADMIN", "SCOPE_ADMIN")
 
                                                 // Headquarters
-                                                .requestMatchers(
-                                                                "/truso/**")
-                                                .hasAnyAuthority(
-                                                                "ROLE_TRUSO",
-                                                                "SCOPE_TRUSO")
+                                                .requestMatchers("/truso/**")
+                                                .hasAnyAuthority("ROLE_TRUSO", "SCOPE_TRUSO")
 
                                                 // Route search API
-                                                // Người dùng phải đăng nhập mới được tìm đường
-                                                .requestMatchers(
-                                                                "/api/routes/**")
+                                                .requestMatchers("/api/routes/**")
                                                 .permitAll()
 
                                                 // User APIs
@@ -124,153 +110,87 @@ public class SecurityConfig {
                                                                 "/api/su-co/**",
                                                                 "/api/sos/**",
                                                                 "/api/doi-tien/**",
-                                                                "/api/quyen-gop/**")
+                                                                "/api/quyen-gop/**",
+                                                                "/api/tru-so/**",
+                                                                "/api/camera/**")
                                                 .authenticated()
 
-                                                // Other requests
-                                                .anyRequest()
-                                                .authenticated())
-
+                                                .anyRequest().authenticated())
                                 .oauth2ResourceServer(oauth2 -> oauth2
-
-                                                /*
-                                                 * Đọc JWT:
-                                                 *
-                                                 * 1. Browser:
-                                                 * Cookie accessToken
-                                                 *
-                                                 * 2. Android:
-                                                 * Authorization Bearer xxx
-                                                 */
                                                 .bearerTokenResolver(request -> {
-
                                                         if (request.getCookies() != null) {
-
                                                                 for (Cookie cookie : request.getCookies()) {
-
                                                                         if ("accessToken".equals(cookie.getName())) {
                                                                                 return cookie.getValue();
                                                                         }
                                                                 }
                                                         }
-
-                                                        return new DefaultBearerTokenResolver()
-                                                                        .resolve(request);
+                                                        return defaultResolver.resolve(request);
                                                 })
-
                                                 .jwt(jwt -> jwt.jwtAuthenticationConverter(
                                                                 jwtAuthenticationConverter()))
-
-                                                .authenticationEntryPoint(
-                                                                jwtAuthenticationEntryPoint))
-
-                                .exceptionHandling(ex -> ex.accessDeniedHandler(
-                                                new BearerTokenAccessDeniedHandler()))
-
+                                                .authenticationEntryPoint(jwtAuthenticationEntryPoint))
+                                .exceptionHandling(ex -> ex
+                                                .accessDeniedHandler(new BearerTokenAccessDeniedHandler()))
                                 .logout(logout -> logout
-
                                                 .logoutUrl("/logout")
-
                                                 .clearAuthentication(true)
-
-                                                .deleteCookies(
-                                                                "accessToken",
-                                                                "refreshToken")
-
+                                                .deleteCookies("accessToken", "refreshToken")
                                                 .permitAll()
-
-                                                .logoutSuccessHandler(
-                                                                (request, response, authentication) -> {
-
-                                                                        /*
-                                                                         * Xóa refresh token trong DB
-                                                                         */
-                                                                        Cookie[] cookies = request.getCookies();
-
-                                                                        if (cookies != null) {
-
-                                                                                for (Cookie cookie : cookies) {
-
-                                                                                        if ("refreshToken".equals(cookie
-                                                                                                        .getName())) {
-
-                                                                                                try {
-
-                                                                                                        Jwt jwt = jwtDecoder
-                                                                                                                        .decode(
-                                                                                                                                        cookie.getValue());
-
-                                                                                                        String jti = jwt.getId();
-
-                                                                                                        if (jti != null) {
-                                                                                                                logoutService.deleteRefreshToken(
+                                                .logoutSuccessHandler((request, response, authentication) -> {
+                                                        Cookie[] cookies = request.getCookies();
+                                                        if (cookies != null) {
+                                                                for (Cookie cookie : cookies) {
+                                                                        if ("refreshToken".equals(cookie.getName())) {
+                                                                                try {
+                                                                                        Jwt jwt = jwtDecoder.decode(
+                                                                                                        cookie.getValue());
+                                                                                        String jti = jwt.getId();
+                                                                                        if (jti != null) {
+                                                                                                logoutService
+                                                                                                                .deleteRefreshToken(
                                                                                                                                 jti);
-                                                                                                        }
-
-                                                                                                } catch (Exception e) {
-
-                                                                                                        System.out.println(
-                                                                                                                        "Không thể xóa refresh token DB: "
-                                                                                                                                        + e.getMessage());
-                                                                                                }
-
-                                                                                                break;
                                                                                         }
+                                                                                } catch (Exception e) {
+                                                                                        System.out.println(
+                                                                                                        "Không thể xóa refresh token DB: "
+                                                                                                                        + e.getMessage());
                                                                                 }
+                                                                                break;
                                                                         }
+                                                                }
+                                                        }
+                                                        response.setStatus(200);
+                                                        response.setContentType("application/json;charset=UTF-8");
+                                                        response.getWriter().write("""
+                                                                        {
+                                                                          "message":"Logout success"
+                                                                        }
+                                                                        """);
+                                                }));
 
-                                                                        response.setStatus(200);
-
-                                                                        response.setContentType(
-                                                                                        "application/json");
-
-                                                                        response.getWriter().write("""
-                                                                                        {
-                                                                                          "message":"Logout success"
-                                                                                        }
-                                                                                        """);
-                                                                }));
-
-                /*
-                 * Firebase cho Android
-                 *
-                 * Sau này sửa Android sang JWT
-                 * thì có thể bỏ filter này
-                 */
-                http.addFilterBefore(
-                                firebaseFilter,
-                                UsernamePasswordAuthenticationFilter.class);
+                // Firebase cho Android (bỏ khi chuyển hẳn sang JWT)
+                http.addFilterBefore(firebaseFilter, UsernamePasswordAuthenticationFilter.class);
 
                 return http.build();
         }
 
         @Bean
         public JwtAuthenticationConverter jwtAuthenticationConverter() {
-
                 JwtGrantedAuthoritiesConverter scopeConverter = new JwtGrantedAuthoritiesConverter();
-
                 scopeConverter.setAuthoritiesClaimName("scope");
-
                 scopeConverter.setAuthorityPrefix("SCOPE_");
 
                 JwtGrantedAuthoritiesConverter roleConverter = new JwtGrantedAuthoritiesConverter();
-
                 roleConverter.setAuthoritiesClaimName("scope");
-
                 roleConverter.setAuthorityPrefix("ROLE_");
 
                 JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-
                 converter.setJwtGrantedAuthoritiesConverter(jwt -> {
-
                         var authorities = scopeConverter.convert(jwt);
-
-                        authorities.addAll(
-                                        roleConverter.convert(jwt));
-
+                        authorities.addAll(roleConverter.convert(jwt));
                         return authorities;
                 });
-
                 return converter;
         }
 }

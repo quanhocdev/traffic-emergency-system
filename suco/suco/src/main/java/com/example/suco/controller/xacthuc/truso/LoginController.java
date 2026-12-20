@@ -44,11 +44,8 @@ public class LoginController {
                         RefreshTokenService refreshTokenService) {
 
                 this.truSoRepository = truSoRepository;
-
                 this.refreshTokenRepository = refreshTokenRepository;
-
                 this.tokenProvider = tokenProvider;
-
                 this.refreshTokenService = refreshTokenService;
         }
 
@@ -61,7 +58,6 @@ public class LoginController {
                 Optional<TruSo> truSo = truSoRepository.findByTenDangNhap(username);
 
                 if (truSo.isEmpty()) {
-
                         return ResponseEntity
                                         .status(401)
                                         .body(Map.of(
@@ -71,10 +67,7 @@ public class LoginController {
 
                 TruSo t = truSo.get();
 
-                if (!passwordEncoder.matches(
-                                password,
-                                t.getMatKhau())) {
-
+                if (!passwordEncoder.matches(password, t.getMatKhau())) {
                         return ResponseEntity
                                         .status(401)
                                         .body(Map.of(
@@ -82,55 +75,33 @@ public class LoginController {
                                                         "Sai tài khoản hoặc mật khẩu"));
                 }
 
-                /*
-                 * 1. Tạo Access Token
-                 */
+                // 1. Tạo Access Token
                 String accessToken = tokenProvider.generateAccessToken(
                                 String.valueOf(t.getId()),
                                 "TRUSO");
 
-                /*
-                 * Xóa refresh token cũ
-                 */
+                // Xóa refresh token cũ
                 refreshTokenService.deleteOldRefreshToken(
                                 String.valueOf(t.getId()),
                                 RefreshTokenType.TRUSO);
-                /*
-                 * 2. Tạo Refresh Token
-                 */
+
+                // 2. Tạo Refresh Token
                 TokenProvider.RefreshTokenInfo refreshInfo = tokenProvider.generateRefreshToken(
                                 String.valueOf(t.getId()),
                                 RefreshTokenType.TRUSO.name());
 
-                /*
-                 * 3. Lưu refresh token
-                 */
+                // 3. Lưu refresh token
                 RefreshTokens refreshToken = new RefreshTokens();
-
-                refreshToken.setJti(
-                                refreshInfo.jti());
-
-                refreshToken.setAccountId(
-                                String.valueOf(t.getId()));
-
-                refreshToken.setAccountType(
-                                RefreshTokenType.TRUSO);
-
-                refreshToken.setRole(
-                                "TRUSO");
-
-                refreshToken.setExpiresAt(
-                                refreshInfo.expiresAt());
+                refreshToken.setJti(refreshInfo.jti());
+                refreshToken.setAccountId(String.valueOf(t.getId()));
+                refreshToken.setAccountType(RefreshTokenType.TRUSO);
+                refreshToken.setRole("TRUSO");
+                refreshToken.setExpiresAt(refreshInfo.expiresAt());
 
                 refreshTokenRepository.save(refreshToken);
 
-                /*
-                 * 4. Tạo Cookie
-                 */
-
-                ResponseCookie accessCookie = ResponseCookie.from(
-                                "accessToken",
-                                accessToken)
+                // 4. Tạo Cookie
+                ResponseCookie accessCookie = ResponseCookie.from("accessToken", accessToken)
                                 .httpOnly(true)
                                 .secure(false)
                                 .path("/")
@@ -138,9 +109,7 @@ public class LoginController {
                                 .maxAge(accessExpirationMs / 1000)
                                 .build();
 
-                ResponseCookie refreshCookie = ResponseCookie.from(
-                                "refreshToken",
-                                refreshInfo.token())
+                ResponseCookie refreshCookie = ResponseCookie.from("refreshToken", refreshInfo.token())
                                 .httpOnly(true)
                                 .secure(false)
                                 .path("/")
@@ -149,26 +118,13 @@ public class LoginController {
                                 .build();
 
                 return ResponseEntity.ok()
-
-                                .header(
-                                                HttpHeaders.SET_COOKIE,
-                                                accessCookie.toString())
-
-                                .header(
-                                                HttpHeaders.SET_COOKIE,
-                                                refreshCookie.toString())
-
+                                .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
+                                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
                                 .body(
                                                 Map.of(
-                                                                "message",
-                                                                "Login success",
-                                                                "id",
-                                                                t.getId(),
-                                                                "tenTruSo",
-                                                                t.getTenTruSo(),
-                                                                "tenDangNhap",
-                                                                t.getTenDangNhap()));
-
+                                                                "message", "Login success",
+                                                                "id", t.getId(),
+                                                                "tenTruSo", t.getTenTruSo(),
+                                                                "tenDangNhap", t.getTenDangNhap()));
         }
-
 }
